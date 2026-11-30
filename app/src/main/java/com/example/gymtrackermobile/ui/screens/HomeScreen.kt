@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,6 +23,7 @@ import com.example.gymtrackermobile.R
 fun HomeScreen(
     userName: String,
     userEmail: String,
+    onOpenCatalog: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -48,6 +50,10 @@ fun HomeScreen(
             text = stringResource(R.string.home_placeholder),
             style = MaterialTheme.typography.bodyLarge
         )
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(onClick = onOpenCatalog) {
+            Text("Catálogo de Exercícios")
+        }
         Spacer(modifier = Modifier.height(24.dp))
         OutlinedButton(onClick = onLogout) {
             Text(stringResource(R.string.action_logout))
