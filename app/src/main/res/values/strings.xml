@@ -4,4 +4,25 @@
     <string name="Search">search</string>
     <string name="Add">add</string>
     <string name="numero">userNumber</string>
+    <string name="auth_login_subtitle">Inicia sessão para continuar</string>
+    <string name="auth_register_subtitle">Cria a tua conta</string>
+    <string name="field_name">Nome</string>
+    <string name="field_email">Email</string>
+    <string name="field_password">Palavra-passe</string>
+    <string name="action_login">Iniciar sessão</string>
+    <string name="action_register">Criar conta</string>
+    <string name="switch_to_register">Ainda não tens conta? Criar conta</string>
+    <string name="switch_to_login">Já tens conta? Iniciar sessão</string>
+    <string name="error_name_required">Indica o teu nome.</string>
+    <string name="error_email_invalid">Email inválido.</string>
+    <string name="error_password_required">Indica a palavra-passe.</string>
+    <string name="error_password_short">A palavra-passe deve ter pelo menos 6 caracteres.</string>
+    <string name="error_email_in_use">Já existe uma conta com este email.</string>
+    <string name="error_invalid_credentials">Email ou palavra-passe incorretos.</string>
+    <string name="error_network">Sem ligação à internet. Tenta novamente.</string>
+    <string name="error_generic">Ocorreu um erro. Tenta novamente.</string>
+    <string name="home_welcome">Olá, %1$s</string>
+    <string name="home_logged_as">Sessão iniciada como %1$s</string>
+    <string name="home_placeholder">Em breve: treinos, dashboard e definições.</string>
+    <string name="action_logout">Terminar sessão</string>
 </resources>
