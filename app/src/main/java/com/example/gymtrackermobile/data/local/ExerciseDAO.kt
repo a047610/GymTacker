@@ -22,6 +22,9 @@ abstract class ExerciseDao {
     @Query("SELECT * FROM exercises WHERE id IN (:ids)")
     abstract suspend fun getByIds(ids: List<String>): List<ExerciseEntity>
 
+    @Query("SELECT * FROM exercises ORDER BY name ASC")
+    abstract suspend fun getAll(): List<ExerciseEntity>
+
     @Query("SELECT COUNT(*) FROM exercises")
     abstract suspend fun count(): Int
 

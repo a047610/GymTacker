@@ -1,7 +1,9 @@
 package com.example.gymtrackermobile.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.gymtrackermobile.data.local.AppDatabase
 import com.example.gymtrackermobile.model.ExerciseEntity
 import com.example.gymtrackermobile.repository.ExerciseRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,9 +24,10 @@ data class CatalogUiState(
     val errorMessage: String? = null
 )
 
-class ExerciseCatalogViewModel(
-    private val repository: ExerciseRepository = ExerciseRepository()
-) : ViewModel() {
+class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val database = AppDatabase.getInstance(application)
+    private val repository = ExerciseRepository(exerciseDao = database.exerciseDao())
 
     private val _uiState = MutableStateFlow(CatalogUiState())
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()

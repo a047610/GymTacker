@@ -14,6 +14,10 @@ import com.example.gymtrackermobile.ui.screens.AuthScreen
 import com.example.gymtrackermobile.ui.screens.HomeScreen
 import com.example.gymtrackermobile.viewmodel.AuthViewModel
 import com.example.gymtrackermobile.ui.screens.CatalogScreen
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.example.gymtrackermobile.ui.screens.WorkoutEditorScreen
+import com.example.gymtrackermobile.ui.screens.WorkoutsScreen
 
 @Composable
 fun AppNavHost(
@@ -51,6 +55,9 @@ fun AppNavHost(
                 onOpenCatalog = {
                     navController.navigate(Routes.CATALOG)
                 },
+                onOpenWorkouts = {
+                    navController.navigate(Routes.WORKOUTS)
+                },
                 onLogout = {
                     authViewModel.logout()
                     navController.navigate(Routes.LOGIN) {
@@ -62,9 +69,33 @@ fun AppNavHost(
         composable(Routes.CATALOG) {
             CatalogScreen(
                 onContinueToWorkout = { selectedExercises ->
-                    // Próxima etapa: passar os exercícios selecionados para a criação de treino
-                    //navController.navigate(Routes.WORKOUT_CREATE)
+                    val ids = selectedExercises.map { it.id }
+                    navController.navigate(Routes.workoutEditor(0L, ids))
                 }
+            )
+        }
+        composable(Routes.WORKOUTS) {
+            WorkoutsScreen(
+                onCreate = { navController.navigate(Routes.workoutEditor(0L)) },
+                onEdit = { id -> navController.navigate(Routes.workoutEditor(id)) }
+            )
+        }
+        composable(
+            route = Routes.WORKOUT_EDITOR,
+            arguments = listOf(
+                navArgument("workoutId") { type = NavType.LongType; defaultValue = 0L },
+                navArgument("exerciseIds") { type = NavType.StringType; nullable = true; defaultValue = null }
+            )
+        ) { entry ->
+            val workoutId = entry.arguments?.getLong("workoutId") ?: 0L
+            val exerciseIdsParam = entry.arguments?.getString("exerciseIds")
+            val initialExerciseIds = remember(exerciseIdsParam) {
+                exerciseIdsParam?.split(",")?.filter { it.isNotBlank() } ?: emptyList()
+            }
+            WorkoutEditorScreen(
+                workoutId = workoutId,
+                initialExerciseIds = initialExerciseIds,
+                onClose = { navController.popBackStack() }
             )
         }
     }

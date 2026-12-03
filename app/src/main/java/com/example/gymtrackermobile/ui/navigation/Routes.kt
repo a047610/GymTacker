@@ -7,5 +7,14 @@ object Routes {
 
     const val CATALOG = "catalog"
 
-    const val WORKOUT_CREATE = "workout_create"
+    const val WORKOUTS = "workouts"
+    const val WORKOUT_EDITOR = "workout_editor/{workoutId}?exerciseIds={exerciseIds}"
+
+    fun workoutEditor(workoutId: Long, exerciseIds: List<String> = emptyList()): String {
+        return if (exerciseIds.isEmpty()) {
+            "workout_editor/$workoutId"
+        } else {
+            "workout_editor/$workoutId?exerciseIds=${exerciseIds.joinToString(",")}"
+        }
+    }
 }
