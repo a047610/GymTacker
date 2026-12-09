@@ -69,4 +69,7 @@
     <string name="picker_all">Todos</string>
     <string name="picker_empty">Sem exercícios. Abre o catálogo uma vez, com internet, para os descarregar.</string>
     <string name="picker_close">Fechar</string>
+
+    <string name="action_forgot_password">Esqueci-me da palavra-passe</string>
+    <string name="auth_reset_sent">Se existir uma conta com este email, enviámos as instruções para repor a palavra-passe.</string>
 </resources>

@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 data class AuthUiState(
     val isLoading: Boolean = false,
     @StringRes val errorRes: Int? = null,
+    @StringRes val infoRes: Int? = null,
     val isLoggedIn: Boolean = false,
     val userName: String = "",
     val userEmail: String = "",
@@ -57,13 +58,39 @@ class AuthViewModel(
         }
     }
 
+    fun sendPasswordReset(email: String) {
+        val cleanEmail = email.trim()
+        if (!isValidEmail(cleanEmail)) {
+            setError(R.string.error_email_invalid)
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorRes = null, infoRes = null) }
+            repository.sendPasswordReset(cleanEmail)
+                .onSuccess {
+                    _uiState.update { it.copy(isLoading = false, infoRes = R.string.auth_reset_sent) }
+                }
+                .onFailure { error ->
+                    if (error is FirebaseAuthInvalidUserException) {
+                        _uiState.update {
+                            it.copy(isLoading = false, infoRes = R.string.auth_reset_sent)
+                        }
+                    } else {
+                        _uiState.update {
+                            it.copy(isLoading = false, errorRes = error.toErrorRes())
+                        }
+                    }
+                }
+        }
+    }
+
     fun logout() {
         repository.logout()
         syncUser()
     }
 
     fun clearError() {
-        _uiState.update { it.copy(errorRes = null) }
+        _uiState.update { it.copy(errorRes = null, infoRes = null) }
     }
 
     private fun launchAuth(call: suspend () -> Result<Unit>) {

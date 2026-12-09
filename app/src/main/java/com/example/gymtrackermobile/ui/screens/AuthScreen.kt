@@ -43,6 +43,7 @@ fun AuthScreen(
     state: AuthUiState,
     onLogin: (email: String, password: String) -> Unit,
     onRegister: (name: String, email: String, password: String) -> Unit,
+    onResetPassword: (email: String) -> Unit,
     onClearError: () -> Unit,
     onAuthSuccess: () -> Unit,
     modifier: Modifier = Modifier
@@ -124,11 +125,30 @@ fun AuthScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        if (!isRegisterMode) {
+            TextButton(
+                onClick = { onResetPassword(email) },
+                enabled = !state.isLoading,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(stringResource(R.string.action_forgot_password))
+            }
+        }
+
         state.errorRes?.let { errorRes ->
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(errorRes),
                 color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        state.infoRes?.let { infoRes ->
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = stringResource(infoRes),
+                color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.bodyMedium
             )
         }

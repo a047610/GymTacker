@@ -40,6 +40,7 @@ fun AppNavHost(
                 state = authState,
                 onLogin = authViewModel::login,
                 onRegister = authViewModel::register,
+                onResetPassword = authViewModel::sendPasswordReset,
                 onClearError = authViewModel::clearError,
                 onAuthSuccess = {
                     navController.navigate(Routes.HOME) {

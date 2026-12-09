@@ -36,6 +36,16 @@ class AuthRepository(
             Result.failure(e)
         }
 
+    suspend fun sendPasswordReset(email: String): Result<Unit> =
+        try {
+            auth.sendPasswordResetEmail(email).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
     fun logout() {
         auth.signOut()
     }
