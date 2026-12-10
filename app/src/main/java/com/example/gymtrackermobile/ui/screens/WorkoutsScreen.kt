@@ -41,7 +41,7 @@ import java.util.Locale
 @Composable
 fun WorkoutsScreen(
     onCreate: () -> Unit,
-    onEdit: (Long) -> Unit,
+    onEdit: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutsViewModel = viewModel()
 ) {

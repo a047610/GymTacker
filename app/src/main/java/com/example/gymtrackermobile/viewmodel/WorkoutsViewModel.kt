@@ -21,19 +21,19 @@ class WorkoutsViewModel(application: Application) : AndroidViewModel(application
     val workouts: StateFlow<List<WorkoutSummary>> = repository.observeSummaries(userId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun start(workoutId: Long) {
+    fun start(workoutId: String) {
         viewModelScope.launch { repository.start(workoutId) }
     }
 
-    fun finish(workoutId: Long) {
+    fun finish(workoutId: String) {
         viewModelScope.launch { repository.finish(workoutId) }
     }
 
-    fun delete(workoutId: Long) {
+    fun delete(workoutId: String) {
         viewModelScope.launch { repository.delete(workoutId, userId) }
     }
 
-    fun duplicate(workoutId: Long) {
+    fun duplicate(workoutId: String) {
         viewModelScope.launch {
             val suffix = getApplication<Application>().getString(R.string.workouts_copy_suffix)
             repository.duplicate(workoutId, userId, suffix)

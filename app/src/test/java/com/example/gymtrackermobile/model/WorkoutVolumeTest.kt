@@ -6,7 +6,7 @@ import org.junit.Test
 class WorkoutVolumeTest {
 
     private fun set(weight: Double, reps: Int) = WorkoutSetEntity(
-        workoutId = 1,
+        workoutId = "w1",
         exerciseId = "bench_press",
         exerciseName = "Supino reto",
         setNumber = 1,

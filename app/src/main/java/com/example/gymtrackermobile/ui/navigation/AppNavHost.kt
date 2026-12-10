@@ -16,6 +16,7 @@ import com.example.gymtrackermobile.viewmodel.AuthViewModel
 import com.example.gymtrackermobile.ui.screens.CatalogScreen
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import com.example.gymtrackermobile.model.NEW_WORKOUT_ID
 import com.example.gymtrackermobile.ui.screens.WorkoutEditorScreen
 import com.example.gymtrackermobile.ui.screens.WorkoutsScreen
 
@@ -71,24 +72,24 @@ fun AppNavHost(
             CatalogScreen(
                 onContinueToWorkout = { selectedExercises ->
                     val ids = selectedExercises.map { it.id }
-                    navController.navigate(Routes.workoutEditor(0L, ids))
+                    navController.navigate(Routes.workoutEditor(NEW_WORKOUT_ID, ids))
                 }
             )
         }
         composable(Routes.WORKOUTS) {
             WorkoutsScreen(
-                onCreate = { navController.navigate(Routes.workoutEditor(0L)) },
+                onCreate = { navController.navigate(Routes.workoutEditor(NEW_WORKOUT_ID)) },
                 onEdit = { id -> navController.navigate(Routes.workoutEditor(id)) }
             )
         }
         composable(
             route = Routes.WORKOUT_EDITOR,
             arguments = listOf(
-                navArgument("workoutId") { type = NavType.LongType; defaultValue = 0L },
+                navArgument("workoutId") { type = NavType.StringType; defaultValue = NEW_WORKOUT_ID },
                 navArgument("exerciseIds") { type = NavType.StringType; nullable = true; defaultValue = null }
             )
         ) { entry ->
-            val workoutId = entry.arguments?.getLong("workoutId") ?: 0L
+            val workoutId = entry.arguments?.getString("workoutId") ?: NEW_WORKOUT_ID
             val exerciseIdsParam = entry.arguments?.getString("exerciseIds")
             val initialExerciseIds = remember(exerciseIdsParam) {
                 exerciseIdsParam?.split(",")?.filter { it.isNotBlank() } ?: emptyList()

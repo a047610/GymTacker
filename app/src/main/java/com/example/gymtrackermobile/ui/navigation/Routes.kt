@@ -10,7 +10,7 @@ object Routes {
     const val WORKOUTS = "workouts"
     const val WORKOUT_EDITOR = "workout_editor/{workoutId}?exerciseIds={exerciseIds}"
 
-    fun workoutEditor(workoutId: Long, exerciseIds: List<String> = emptyList()): String {
+    fun workoutEditor(workoutId: String, exerciseIds: List<String> = emptyList()): String {
         return if (exerciseIds.isEmpty()) {
             "workout_editor/$workoutId"
         } else {

@@ -3,20 +3,23 @@ package com.example.gymtrackermobile.model
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.UUID
+
+
+const val NEW_WORKOUT_ID = "new"
 
 @Entity(
     tableName = "workouts",
     indices = [Index("userId")]
 )
 data class WorkoutEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val userId: String,
     val name: String,
     val createdAt: Long,
     val updatedAt: Long = createdAt,
     val startedAt: Long? = null,
-    val finishedAt: Long? = null,
-    val remoteId: String? = null
+    val finishedAt: Long? = null
 )
 
 enum class WorkoutStatus {

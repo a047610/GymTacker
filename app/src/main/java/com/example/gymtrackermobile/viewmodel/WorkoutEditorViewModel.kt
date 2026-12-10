@@ -9,6 +9,7 @@ import com.example.gymtrackermobile.data.local.AppDatabase
 import com.example.gymtrackermobile.data.repository.AuthRepository
 import com.example.gymtrackermobile.data.repository.WorkoutRepository
 import com.example.gymtrackermobile.model.ExerciseEntity
+import com.example.gymtrackermobile.model.NEW_WORKOUT_ID
 import com.example.gymtrackermobile.model.WorkoutEntity
 import com.example.gymtrackermobile.model.WorkoutLimits
 import com.example.gymtrackermobile.model.WorkoutSetEntity
@@ -42,7 +43,7 @@ data class EditorUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     @StringRes val errorRes: Int? = null,
-    val savedWorkoutId: Long? = null
+    val savedWorkoutId: String? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -68,12 +69,12 @@ class WorkoutEditorViewModel(application: Application) : AndroidViewModel(applic
             .flatMapLatest { (query, muscle) -> exerciseDao.observeExercises(query, muscle) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private var loadedWorkoutId: Long? = null
+    private var loadedWorkoutId: String? = null
     private var loadedInitialExerciseIds: List<String>? = null
     private var baseWorkout: WorkoutEntity? = null
     private var nextKey = 1L
 
-    fun load(workoutId: Long, initialExerciseIds: List<String> = emptyList()) {
+    fun load(workoutId: String, initialExerciseIds: List<String> = emptyList()) {
         if (loadedWorkoutId == workoutId && loadedInitialExerciseIds == initialExerciseIds) return
         loadedWorkoutId = workoutId
         loadedInitialExerciseIds = initialExerciseIds
@@ -83,7 +84,7 @@ class WorkoutEditorViewModel(application: Application) : AndroidViewModel(applic
                 exerciseRepository.ensureExercisesLoaded()
             }
 
-            if (workoutId == 0L) {
+            if (workoutId == NEW_WORKOUT_ID) {
                 val currentSets = _state.value.sets
                 if (currentSets.isEmpty() && initialExerciseIds.isNotEmpty()) {
                     val entities = exerciseDao.getByIds(initialExerciseIds)
@@ -251,7 +252,7 @@ class WorkoutEditorViewModel(application: Application) : AndroidViewModel(applic
 
     private fun List<DraftSet>.volume(): Double = map {
         WorkoutSetEntity(
-            workoutId = 0,
+            workoutId = "",
             exerciseId = it.exerciseId,
             exerciseName = it.exerciseName,
             setNumber = 0,

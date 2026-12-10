@@ -20,7 +20,7 @@ import androidx.room.PrimaryKey
 )
 data class WorkoutSetEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val workoutId: Long,
+    val workoutId: String,
     val exerciseId: String,
     val exerciseName: String,
     val setNumber: Int,

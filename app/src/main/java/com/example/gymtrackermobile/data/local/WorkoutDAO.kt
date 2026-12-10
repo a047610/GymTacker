@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.example.gymtrackermobile.model.UserStats
 import com.example.gymtrackermobile.model.WorkoutEntity
 import com.example.gymtrackermobile.model.WorkoutSetEntity
@@ -31,32 +32,23 @@ abstract class WorkoutDao {
 
     // ---------- Treinos ----------
 
-    @Insert
-    abstract suspend fun insertWorkout(workout: WorkoutEntity): Long
-
-    @Update
-    abstract suspend fun updateWorkout(workout: WorkoutEntity)
+    @Upsert
+    abstract suspend fun upsertWorkout(workout: WorkoutEntity)
 
     @Query("DELETE FROM workouts WHERE id = :workoutId AND userId = :userId")
-    abstract suspend fun deleteWorkout(workoutId: Long, userId: String)
+    abstract suspend fun deleteWorkout(workoutId: String, userId: String)
 
     @Query("DELETE FROM workouts WHERE userId = :userId")
     abstract suspend fun deleteAllForUser(userId: String)
 
     @Query("UPDATE workouts SET startedAt = :startedAt, updatedAt = :startedAt WHERE id = :workoutId AND startedAt IS NULL")
-    abstract suspend fun startWorkout(workoutId: Long, startedAt: Long)
+    abstract suspend fun startWorkout(workoutId: String, startedAt: Long)
 
     @Query("UPDATE workouts SET finishedAt = :finishedAt, updatedAt = :finishedAt WHERE id = :workoutId")
-    abstract suspend fun finishWorkout(workoutId: Long, finishedAt: Long)
-
-    @Query("UPDATE workouts SET remoteId = :remoteId WHERE id = :workoutId")
-    abstract suspend fun setRemoteId(workoutId: Long, remoteId: String)
+    abstract suspend fun finishWorkout(workoutId: String, finishedAt: Long)
 
     @Query("SELECT * FROM workouts WHERE id = :workoutId")
-    abstract suspend fun getWorkoutById(workoutId: Long): WorkoutEntity?
-
-    @Query("SELECT * FROM workouts WHERE userId = :userId AND remoteId = :remoteId LIMIT 1")
-    abstract suspend fun getByRemoteId(userId: String, remoteId: String): WorkoutEntity?
+    abstract suspend fun getWorkoutById(workoutId: String): WorkoutEntity?
 
     // ---------- Series ----------
 
@@ -73,16 +65,16 @@ abstract class WorkoutDao {
     abstract suspend fun deleteSet(set: WorkoutSetEntity)
 
     @Query("DELETE FROM workout_sets WHERE workoutId = :workoutId")
-    abstract suspend fun deleteSetsForWorkout(workoutId: Long)
+    abstract suspend fun deleteSetsForWorkout(workoutId: String)
 
     @Query("DELETE FROM workout_sets WHERE workoutId = :workoutId AND exerciseId = :exerciseId")
-    abstract suspend fun deleteSetsForExercise(workoutId: Long, exerciseId: String)
+    abstract suspend fun deleteSetsForExercise(workoutId: String, exerciseId: String)
 
     // ---------- Leitura com series ----------
 
     @Transaction
     @Query("SELECT * FROM workouts WHERE id = :workoutId")
-    abstract fun observeWorkoutWithSets(workoutId: Long): Flow<WorkoutWithSets?>
+    abstract fun observeWorkoutWithSets(workoutId: String): Flow<WorkoutWithSets?>
 
     @Transaction
     @Query("SELECT * FROM workouts WHERE userId = :userId ORDER BY updatedAt DESC")
@@ -117,7 +109,7 @@ abstract class WorkoutDao {
     abstract fun observeUserStats(userId: String): Flow<UserStats>
 
     @Query("SELECT COALESCE(SUM(weightKg * reps), 0.0) FROM workout_sets WHERE workoutId = :workoutId")
-    abstract fun observeWorkoutVolume(workoutId: Long): Flow<Double>
+    abstract fun observeWorkoutVolume(workoutId: String): Flow<Double>
 
     // ---------- Guardar tudo de uma vez ----------
 
@@ -125,17 +117,12 @@ abstract class WorkoutDao {
     open suspend fun saveWorkoutWithSets(
         workout: WorkoutEntity,
         sets: List<WorkoutSetEntity>
-    ): Long {
-        val workoutId = if (workout.id == 0L) {
-            insertWorkout(workout)
-        } else {
-            updateWorkout(workout)
-            workout.id
-        }
-        deleteSetsForWorkout(workoutId)
+    ): String {
+        upsertWorkout(workout)
+        deleteSetsForWorkout(workout.id)
         if (sets.isNotEmpty()) {
-            insertSets(sets.map { it.copy(id = 0, workoutId = workoutId) })
+            insertSets(sets.map { it.copy(id = 0, workoutId = workout.id) })
         }
-        return workoutId
+        return workout.id
     }
 }

@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymtrackermobile.R
 import com.example.gymtrackermobile.model.ExerciseEntity
+import com.example.gymtrackermobile.model.NEW_WORKOUT_ID
 import com.example.gymtrackermobile.model.WorkoutLimits
 import com.example.gymtrackermobile.viewmodel.DraftSet
 import com.example.gymtrackermobile.viewmodel.WorkoutEditorViewModel
@@ -72,7 +73,7 @@ private val pickerMuscles = listOf(
 
 @Composable
 fun WorkoutEditorScreen(
-    workoutId: Long,
+    workoutId: String,
     initialExerciseIds: List<String> = emptyList(),
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -107,7 +108,7 @@ fun WorkoutEditorScreen(
         Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = stringResource(
-                if (workoutId == 0L) R.string.editor_title_new else R.string.editor_title_edit
+                if (workoutId == NEW_WORKOUT_ID) R.string.editor_title_new else R.string.editor_title_edit
             ),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold

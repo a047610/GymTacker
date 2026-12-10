@@ -14,23 +14,23 @@ class WorkoutRepository(private val dao: WorkoutDao) {
     fun observeSummaries(userId: String): Flow<List<WorkoutSummary>> =
         dao.observeSummaries(userId)
 
-    suspend fun getWorkoutWithSets(workoutId: Long, userId: String): WorkoutWithSets? =
+    suspend fun getWorkoutWithSets(workoutId: String, userId: String): WorkoutWithSets? =
         dao.observeWorkoutWithSets(workoutId).first()
             ?.takeIf { it.workout.userId == userId }
 
-    suspend fun save(workout: WorkoutEntity, sets: List<WorkoutSetEntity>): Long =
+    suspend fun save(workout: WorkoutEntity, sets: List<WorkoutSetEntity>): String =
         dao.saveWorkoutWithSets(workout, sets)
 
-    suspend fun start(workoutId: Long) =
+    suspend fun start(workoutId: String) =
         dao.startWorkout(workoutId, System.currentTimeMillis())
 
-    suspend fun finish(workoutId: Long) =
+    suspend fun finish(workoutId: String) =
         dao.finishWorkout(workoutId, System.currentTimeMillis())
 
-    suspend fun delete(workoutId: Long, userId: String) =
+    suspend fun delete(workoutId: String, userId: String) =
         dao.deleteWorkout(workoutId, userId)
 
-    suspend fun duplicate(workoutId: Long, userId: String, copySuffix: String): Long? {
+    suspend fun duplicate(workoutId: String, userId: String, copySuffix: String): String? {
         val source = getWorkoutWithSets(workoutId, userId) ?: return null
         val now = System.currentTimeMillis()
         val copy = WorkoutEntity(
