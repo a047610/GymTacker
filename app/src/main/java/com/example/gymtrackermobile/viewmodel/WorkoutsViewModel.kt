@@ -8,35 +8,56 @@ import com.example.gymtrackermobile.data.local.AppDatabase
 import com.example.gymtrackermobile.data.repository.AuthRepository
 import com.example.gymtrackermobile.data.repository.WorkoutRepository
 import com.example.gymtrackermobile.model.WorkoutSummary
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class WorkoutsViewModel(application: Application) : AndroidViewModel(application) {
+@OptIn(ExperimentalCoroutinesApi::class)
+class WorkoutsViewModel(
+    application: Application
+) : AndroidViewModel(application) {
 
     private val repository = WorkoutRepository(AppDatabase.getInstance(application).workoutDao())
-    private val userId: String = AuthRepository().currentUser()?.uid.orEmpty()
+    private val authRepository = AuthRepository()
 
-    val workouts: StateFlow<List<WorkoutSummary>> = repository.observeSummaries(userId)
+    val workouts: StateFlow<List<WorkoutSummary>> = authRepository.currentUserFlow
+        .flatMapLatest { user ->
+            val uid = user?.uid
+            if (uid.isNullOrBlank()) flowOf(emptyList()) else repository.observeSummaries(uid)
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val currentUserId: String
+        get() = authRepository.currentUser()?.uid.orEmpty()
+
     fun start(workoutId: String) {
-        viewModelScope.launch { repository.start(workoutId) }
+        val uid = currentUserId
+        if (uid.isBlank()) return
+        viewModelScope.launch { repository.start(workoutId, uid) }
     }
 
     fun finish(workoutId: String) {
-        viewModelScope.launch { repository.finish(workoutId) }
+        val uid = currentUserId
+        if (uid.isBlank()) return
+        viewModelScope.launch { repository.finish(workoutId, uid) }
     }
 
     fun delete(workoutId: String) {
-        viewModelScope.launch { repository.delete(workoutId, userId) }
+        val uid = currentUserId
+        if (uid.isBlank()) return
+        viewModelScope.launch { repository.delete(workoutId, uid) }
     }
 
     fun duplicate(workoutId: String) {
+        val uid = currentUserId
+        if (uid.isBlank()) return
         viewModelScope.launch {
             val suffix = getApplication<Application>().getString(R.string.workouts_copy_suffix)
-            repository.duplicate(workoutId, userId, suffix)
+            repository.duplicate(workoutId, uid, suffix)
         }
     }
 }

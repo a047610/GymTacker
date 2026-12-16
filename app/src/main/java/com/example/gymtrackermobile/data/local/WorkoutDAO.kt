@@ -3,10 +3,10 @@ package com.example.gymtrackermobile.data.local
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
-import androidx.room.Upsert
 import com.example.gymtrackermobile.model.UserStats
 import com.example.gymtrackermobile.model.WorkoutEntity
 import com.example.gymtrackermobile.model.WorkoutSetEntity
@@ -32,8 +32,11 @@ abstract class WorkoutDao {
 
     // ---------- Treinos ----------
 
-    @Upsert
-    abstract suspend fun upsertWorkout(workout: WorkoutEntity)
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertWorkout(workout: WorkoutEntity)
+
+    @Update
+    abstract suspend fun updateWorkout(workout: WorkoutEntity)
 
     @Query("DELETE FROM workouts WHERE id = :workoutId AND userId = :userId")
     abstract suspend fun deleteWorkout(workoutId: String, userId: String)
@@ -41,21 +44,21 @@ abstract class WorkoutDao {
     @Query("DELETE FROM workouts WHERE userId = :userId")
     abstract suspend fun deleteAllForUser(userId: String)
 
-    @Query("UPDATE workouts SET startedAt = :startedAt, updatedAt = :startedAt WHERE id = :workoutId AND startedAt IS NULL")
-    abstract suspend fun startWorkout(workoutId: String, startedAt: Long)
+    @Query("UPDATE workouts SET startedAt = :startedAt, updatedAt = :startedAt WHERE id = :workoutId AND userId = :userId AND startedAt IS NULL")
+    abstract suspend fun startWorkout(workoutId: String, userId: String, startedAt: Long): Int
 
-    @Query("UPDATE workouts SET finishedAt = :finishedAt, updatedAt = :finishedAt WHERE id = :workoutId")
-    abstract suspend fun finishWorkout(workoutId: String, finishedAt: Long)
+    @Query("UPDATE workouts SET finishedAt = :finishedAt, updatedAt = :finishedAt WHERE id = :workoutId AND userId = :userId AND startedAt IS NOT NULL")
+    abstract suspend fun finishWorkout(workoutId: String, userId: String, finishedAt: Long): Int
 
-    @Query("SELECT * FROM workouts WHERE id = :workoutId")
-    abstract suspend fun getWorkoutById(workoutId: String): WorkoutEntity?
+    @Query("SELECT * FROM workouts WHERE id = :workoutId AND userId = :userId")
+    abstract suspend fun getWorkoutById(workoutId: String, userId: String): WorkoutEntity?
 
     // ---------- Series ----------
 
-    @Insert
-    abstract suspend fun insertSet(set: WorkoutSetEntity): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun insertSet(set: WorkoutSetEntity)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun insertSets(sets: List<WorkoutSetEntity>)
 
     @Update
@@ -73,8 +76,8 @@ abstract class WorkoutDao {
     // ---------- Leitura com series ----------
 
     @Transaction
-    @Query("SELECT * FROM workouts WHERE id = :workoutId")
-    abstract fun observeWorkoutWithSets(workoutId: String): Flow<WorkoutWithSets?>
+    @Query("SELECT * FROM workouts WHERE id = :workoutId AND userId = :userId")
+    abstract fun observeWorkoutWithSets(workoutId: String, userId: String): Flow<WorkoutWithSets?>
 
     @Transaction
     @Query("SELECT * FROM workouts WHERE userId = :userId ORDER BY updatedAt DESC")
@@ -118,10 +121,15 @@ abstract class WorkoutDao {
         workout: WorkoutEntity,
         sets: List<WorkoutSetEntity>
     ): String {
-        upsertWorkout(workout)
+        insertWorkout(workout)
         deleteSetsForWorkout(workout.id)
         if (sets.isNotEmpty()) {
-            insertSets(sets.map { it.copy(id = 0, workoutId = workout.id) })
+            insertSets(sets.map { set ->
+                set.copy(
+                    workoutId = workout.id,
+                    id = if (set.id.isBlank()) java.util.UUID.randomUUID().toString() else set.id
+                )
+            })
         }
         return workout.id
     }

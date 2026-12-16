@@ -58,6 +58,10 @@ class AuthViewModel(
         }
     }
 
+    fun loginWithGoogle(idToken: String) {
+        launchAuth { repository.loginWithGoogle(idToken) }
+    }
+
     fun sendPasswordReset(email: String) {
         val cleanEmail = email.trim()
         if (!isValidEmail(cleanEmail)) {

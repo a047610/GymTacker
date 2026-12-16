@@ -11,6 +11,8 @@
     <string name="field_password">Palavra-passe</string>
     <string name="action_login">Iniciar sessão</string>
     <string name="action_register">Criar conta</string>
+    <string name="action_google_login">Continuar com Google</string>
+    <string name="google_login_notice">Conta autenticada via Google (sem palavra-passe local).</string>
     <string name="switch_to_register">Ainda não tens conta? Criar conta</string>
     <string name="switch_to_login">Já tens conta? Iniciar sessão</string>
     <string name="error_name_required">Indica o teu nome.</string>

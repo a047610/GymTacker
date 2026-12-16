@@ -53,7 +53,10 @@ class WorkoutEditorViewModel(application: Application) : AndroidViewModel(applic
     private val repository = WorkoutRepository(database.workoutDao())
     private val exerciseDao = database.exerciseDao()
     private val exerciseRepository = ExerciseRepository(exerciseDao = exerciseDao)
-    private val userId: String = AuthRepository().currentUser()?.uid.orEmpty()
+    private val authRepository = AuthRepository()
+
+    private val currentUserId: String
+        get() = authRepository.currentUser()?.uid.orEmpty()
 
     private val _state = MutableStateFlow(EditorUiState())
     val state: StateFlow<EditorUiState> = _state.asStateFlow()
@@ -104,7 +107,8 @@ class WorkoutEditorViewModel(application: Application) : AndroidViewModel(applic
                 return@launch
             }
 
-            val data = repository.getWorkoutWithSets(workoutId, userId)
+            val uid = currentUserId
+            val data = repository.getWorkoutWithSets(workoutId, uid)
             if (data == null) {
                 _state.update {
                     it.copy(isLoading = false, errorRes = R.string.editor_error_not_found)
@@ -197,21 +201,22 @@ class WorkoutEditorViewModel(application: Application) : AndroidViewModel(applic
     fun save() {
         val current = _state.value
         val name = current.name.trim()
+        val uid = currentUserId
         when {
-            userId.isBlank() -> setError(R.string.editor_error_session)
+            uid.isBlank() -> setError(R.string.editor_error_session)
             name.isBlank() -> setError(R.string.editor_error_name)
             current.sets.isEmpty() -> setError(R.string.editor_error_no_sets)
             current.sets.any { !it.isValid } -> setError(R.string.editor_error_invalid_values)
-            else -> persist(name, current.sets)
+            else -> persist(name, current.sets, uid)
         }
     }
 
-    private fun persist(name: String, drafts: List<DraftSet>) {
+    private fun persist(name: String, drafts: List<DraftSet>, uid: String) {
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorRes = null) }
             val now = System.currentTimeMillis()
             val workout = baseWorkout?.copy(name = name, updatedAt = now)
-                ?: WorkoutEntity(userId = userId, name = name, createdAt = now, updatedAt = now)
+                ?: WorkoutEntity(userId = uid, name = name, createdAt = now, updatedAt = now)
             val counters = mutableMapOf<String, Int>()
             val sets = drafts.mapIndexed { index, draft ->
                 val number = (counters[draft.exerciseId] ?: 0) + 1
@@ -227,8 +232,14 @@ class WorkoutEditorViewModel(application: Application) : AndroidViewModel(applic
                 )
             }
             try {
-                val id = repository.save(workout, sets)
-                _state.update { it.copy(isSaving = false, savedWorkoutId = id) }
+                val result = repository.save(workout, sets, uid)
+                result.onSuccess { id ->
+                    _state.update { it.copy(isSaving = false, savedWorkoutId = id) }
+                }.onFailure {
+                    _state.update {
+                        it.copy(isSaving = false, errorRes = R.string.editor_error_generic)
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

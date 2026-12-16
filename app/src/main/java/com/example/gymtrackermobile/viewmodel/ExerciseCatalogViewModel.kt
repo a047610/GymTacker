@@ -4,11 +4,16 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gymtrackermobile.data.local.AppDatabase
+import com.example.gymtrackermobile.data.repository.AuthRepository
 import com.example.gymtrackermobile.model.ExerciseEntity
+import com.example.gymtrackermobile.model.UserFavoriteEntity
 import com.example.gymtrackermobile.repository.ExerciseRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,16 +29,31 @@ data class CatalogUiState(
     val errorMessage: String? = null
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(application) {
 
     private val database = AppDatabase.getInstance(application)
     private val repository = ExerciseRepository(exerciseDao = database.exerciseDao())
+    private val favoriteDao = database.userFavoriteDao()
+    private val authRepository = AuthRepository()
 
     private val _uiState = MutableStateFlow(CatalogUiState())
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()
 
     init {
         loadExercises()
+
+        viewModelScope.launch {
+            authRepository.currentUserFlow
+                .flatMapLatest { user ->
+                    val uid = user?.uid
+                    if (uid.isNullOrBlank()) flowOf(emptyList())
+                    else favoriteDao.observeFavoriteExerciseIds(uid)
+                }
+                .collect { favoriteIds ->
+                    _uiState.update { it.copy(likedExerciseIds = favoriteIds.toSet()) }
+                }
+        }
     }
 
     fun loadExercises() {
@@ -102,11 +122,14 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun toggleLike(exerciseId: String) {
-        _uiState.update { state ->
-            val updatedLikes = state.likedExerciseIds.toMutableSet().apply {
-                if (!add(exerciseId)) remove(exerciseId)
+        val uid = authRepository.currentUser()?.uid ?: return
+        viewModelScope.launch {
+            val isLiked = favoriteDao.isFavorite(uid, exerciseId)
+            if (isLiked) {
+                favoriteDao.removeFavorite(uid, exerciseId)
+            } else {
+                favoriteDao.addFavorite(UserFavoriteEntity(userId = uid, exerciseId = exerciseId))
             }
-            state.copy(likedExerciseIds = updatedLikes)
         }
     }
 

@@ -1,6 +1,5 @@
 package com.example.gymtrackermobile.ui.screens
 
-
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +46,7 @@ fun AuthScreen(
     onResetPassword: (email: String) -> Unit,
     onClearError: () -> Unit,
     onAuthSuccess: () -> Unit,
+    onGoogleLogin: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var isRegisterMode by rememberSaveable { mutableStateOf(false) }
@@ -175,6 +176,15 @@ fun AuthScreen(
                     )
                 )
             }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onGoogleLogin,
+            enabled = !state.isLoading,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.action_google_login))
         }
 
         TextButton(

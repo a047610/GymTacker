@@ -1,10 +1,10 @@
 package com.example.gymtrackermobile.model
 
-
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 @Entity(
     tableName = "workout_sets",
@@ -19,7 +19,7 @@ import androidx.room.PrimaryKey
     indices = [Index("workoutId")]
 )
 data class WorkoutSetEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val workoutId: String,
     val exerciseId: String,
     val exerciseName: String,
