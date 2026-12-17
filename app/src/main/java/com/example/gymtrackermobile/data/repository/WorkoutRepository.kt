@@ -1,15 +1,21 @@
 package com.example.gymtrackermobile.data.repository
 
 import com.example.gymtrackermobile.data.local.WorkoutDao
+import com.example.gymtrackermobile.data.remote.FirestoreRemoteDataSource
 import com.example.gymtrackermobile.model.WorkoutEntity
 import com.example.gymtrackermobile.model.WorkoutLimits
 import com.example.gymtrackermobile.model.WorkoutSetEntity
 import com.example.gymtrackermobile.model.WorkoutSummary
 import com.example.gymtrackermobile.model.WorkoutWithSets
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-class WorkoutRepository(private val dao: WorkoutDao) {
+class WorkoutRepository(
+    private val dao: WorkoutDao,
+    private val remoteDataSource: FirestoreRemoteDataSource = FirestoreRemoteDataSource()
+) {
 
     fun observeSummaries(userId: String): Flow<List<WorkoutSummary>> =
         dao.observeSummaries(userId)
@@ -22,28 +28,44 @@ class WorkoutRepository(private val dao: WorkoutDao) {
             return Result.failure(IllegalStateException("Ação não permitida para este utilizador."))
         }
         val id = dao.saveWorkoutWithSets(workout, sets)
+        val updated = getWorkoutWithSets(id, currentUserId)
+        if (updated != null) {
+            remoteDataSource.syncWorkout(currentUserId, updated)
+        }
         return Result.success(id)
     }
 
     suspend fun start(workoutId: String, userId: String): Result<Unit> {
         if (userId.isBlank()) return Result.failure(IllegalStateException("Sessão inválida."))
         val updatedRows = dao.startWorkout(workoutId, userId, System.currentTimeMillis())
-        return if (updatedRows > 0) Result.success(Unit) else Result.failure(IllegalStateException("Não foi possível iniciar o treino."))
+        if (updatedRows > 0) {
+            val updated = getWorkoutWithSets(workoutId, userId)
+            if (updated != null) {
+                remoteDataSource.syncWorkout(userId, updated)
+            }
+            return Result.success(Unit)
+        }
+        return Result.failure(IllegalStateException("Não foi possível iniciar o treino."))
     }
 
     suspend fun finish(workoutId: String, userId: String): Result<Unit> {
         if (userId.isBlank()) return Result.failure(IllegalStateException("Sessão inválida."))
         val updatedRows = dao.finishWorkout(workoutId, userId, System.currentTimeMillis())
-        return if (updatedRows > 0) {
-            Result.success(Unit)
-        } else {
-            Result.failure(IllegalStateException("Um treino em Rascunho tem de ser iniciado antes de ser concluído."))
+        if (updatedRows > 0) {
+            val updated = getWorkoutWithSets(workoutId, userId)
+            if (updated != null) {
+                remoteDataSource.syncWorkout(userId, updated)
+            }
+            return Result.success(Unit)
         }
+        return Result.failure(IllegalStateException("Um treino em Rascunho tem de ser iniciado antes de ser concluído."))
     }
 
     suspend fun delete(workoutId: String, userId: String): Result<Unit> {
         if (userId.isBlank()) return Result.failure(IllegalStateException("Sessão inválida."))
-        dao.markDeleted(workoutId, userId, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        dao.markDeleted(workoutId, userId, now)
+        remoteDataSource.markWorkoutDeleted(userId, workoutId, now)
         return Result.success(Unit)
     }
 
@@ -56,9 +78,32 @@ class WorkoutRepository(private val dao: WorkoutDao) {
             createdAt = now,
             updatedAt = now
         )
-        return dao.saveWorkoutWithSets(
+        val newId = dao.saveWorkoutWithSets(
             copy,
             source.sets.map { it.copy(id = java.util.UUID.randomUUID().toString()) }
         )
+        val duplicated = getWorkoutWithSets(newId, userId)
+        if (duplicated != null) {
+            remoteDataSource.syncWorkout(userId, duplicated)
+        }
+        return newId
+    }
+
+    fun startRemoteSync(userId: String, scope: CoroutineScope) {
+        if (userId.isBlank()) return
+        scope.launch {
+            remoteDataSource.observeRemoteWorkouts(userId).collect { remoteList ->
+                remoteList.forEach { remote ->
+                    val local = dao.observeWorkoutWithSets(remote.workout.id, userId).first()
+                    if (local == null || remote.workout.updatedAt > local.workout.updatedAt) {
+                        if (remote.workout.deletedAt != null) {
+                            dao.markDeleted(remote.workout.id, userId, remote.workout.deletedAt)
+                        } else {
+                            dao.saveWorkoutWithSets(remote.workout, remote.sets)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gymtrackermobile.data.local.AppDatabase
+import com.example.gymtrackermobile.data.remote.FirestoreRemoteDataSource
 import com.example.gymtrackermobile.data.repository.AuthRepository
 import com.example.gymtrackermobile.model.ExerciseEntity
 import com.example.gymtrackermobile.model.UserFavoriteEntity
@@ -36,6 +37,7 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
     private val repository = ExerciseRepository(exerciseDao = database.exerciseDao())
     private val favoriteDao = database.userFavoriteDao()
     private val authRepository = AuthRepository()
+    private val remoteDataSource = FirestoreRemoteDataSource()
 
     private val _uiState = MutableStateFlow(CatalogUiState())
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()
@@ -53,6 +55,21 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
                 .collect { favoriteIds ->
                     _uiState.update { it.copy(likedExerciseIds = favoriteIds.toSet()) }
                 }
+        }
+
+        viewModelScope.launch {
+            authRepository.currentUserFlow.collect { user ->
+                val uid = user?.uid
+                if (!uid.isNullOrBlank()) {
+                    remoteDataSource.observeRemoteFavorites(uid).collect { remoteFavs ->
+                        remoteFavs.forEach { exerciseId ->
+                            if (!favoriteDao.isFavorite(uid, exerciseId)) {
+                                favoriteDao.addFavorite(UserFavoriteEntity(userId = uid, exerciseId = exerciseId))
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -127,8 +144,10 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
             val isLiked = favoriteDao.isFavorite(uid, exerciseId)
             if (isLiked) {
                 favoriteDao.removeFavorite(uid, exerciseId)
+                remoteDataSource.syncFavorite(uid, exerciseId, false)
             } else {
                 favoriteDao.addFavorite(UserFavoriteEntity(userId = uid, exerciseId = exerciseId))
+                remoteDataSource.syncFavorite(uid, exerciseId, true)
             }
         }
     }

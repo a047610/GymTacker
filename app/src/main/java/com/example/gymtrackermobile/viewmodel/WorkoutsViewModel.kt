@@ -24,6 +24,17 @@ class WorkoutsViewModel(
     private val repository = WorkoutRepository(AppDatabase.getInstance(application).workoutDao())
     private val authRepository = AuthRepository()
 
+    init {
+        viewModelScope.launch {
+            authRepository.currentUserFlow.collect { user ->
+                val uid = user?.uid
+                if (!uid.isNullOrBlank()) {
+                    repository.startRemoteSync(uid, viewModelScope)
+                }
+            }
+        }
+    }
+
     val workouts: StateFlow<List<WorkoutSummary>> = authRepository.currentUserFlow
         .flatMapLatest { user ->
             val uid = user?.uid
