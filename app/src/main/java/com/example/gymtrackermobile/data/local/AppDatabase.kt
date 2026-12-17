@@ -55,6 +55,13 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE workouts ADD COLUMN deletedAt INTEGER")
+        db.execSQL("ALTER TABLE workouts ADD COLUMN needsSync INTEGER NOT NULL DEFAULT 1")
+    }
+}
+
 @Database(
     entities = [
         ExerciseEntity::class,
@@ -83,7 +90,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "gym_tracker.db"
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

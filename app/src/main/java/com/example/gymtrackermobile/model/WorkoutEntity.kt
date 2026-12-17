@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.util.UUID
+import androidx.room.ColumnInfo
 
 
 const val NEW_WORKOUT_ID = "new"
@@ -19,7 +20,9 @@ data class WorkoutEntity(
     val createdAt: Long,
     val updatedAt: Long = createdAt,
     val startedAt: Long? = null,
-    val finishedAt: Long? = null
+    val finishedAt: Long? = null,
+    val deletedAt: Long? = null,
+    @ColumnInfo(defaultValue = "1") val needsSync: Boolean = true
 )
 
 enum class WorkoutStatus {

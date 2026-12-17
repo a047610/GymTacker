@@ -43,7 +43,7 @@ class WorkoutRepository(private val dao: WorkoutDao) {
 
     suspend fun delete(workoutId: String, userId: String): Result<Unit> {
         if (userId.isBlank()) return Result.failure(IllegalStateException("Sessão inválida."))
-        dao.deleteWorkout(workoutId, userId)
+        dao.markDeleted(workoutId, userId, System.currentTimeMillis())
         return Result.success(Unit)
     }
 

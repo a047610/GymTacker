@@ -38,19 +38,20 @@ abstract class WorkoutDao {
     @Update
     abstract suspend fun updateWorkout(workout: WorkoutEntity)
 
-    @Query("DELETE FROM workouts WHERE id = :workoutId AND userId = :userId")
-    abstract suspend fun deleteWorkout(workoutId: String, userId: String)
+    @Query("UPDATE workouts SET deletedAt = :deletedAt, updatedAt = :deletedAt, needsSync = 1 WHERE id = :workoutId AND userId = :userId")
+    abstract suspend fun markDeleted(workoutId: String, userId: String, deletedAt: Long)
 
     @Query("DELETE FROM workouts WHERE userId = :userId")
     abstract suspend fun deleteAllForUser(userId: String)
 
-    @Query("UPDATE workouts SET startedAt = :startedAt, updatedAt = :startedAt WHERE id = :workoutId AND userId = :userId AND startedAt IS NULL")
+
+    @Query("UPDATE workouts SET startedAt = :startedAt, updatedAt = :startedAt, needsSync = 1 WHERE id = :workoutId AND userId = :userId AND startedAt IS NULL")
     abstract suspend fun startWorkout(workoutId: String, userId: String, startedAt: Long): Int
 
-    @Query("UPDATE workouts SET finishedAt = :finishedAt, updatedAt = :finishedAt WHERE id = :workoutId AND userId = :userId AND startedAt IS NOT NULL")
+    @Query("UPDATE workouts SET finishedAt = :finishedAt, updatedAt = :finishedAt, needsSync = 1 WHERE id = :workoutId AND userId = :userId AND startedAt IS NOT NULL")
     abstract suspend fun finishWorkout(workoutId: String, userId: String, finishedAt: Long): Int
 
-    @Query("SELECT * FROM workouts WHERE id = :workoutId AND userId = :userId")
+    @Query("SELECT * FROM workouts WHERE id = :workoutId AND userId = :userId AND deletedAt IS NULL")
     abstract suspend fun getWorkoutById(workoutId: String, userId: String): WorkoutEntity?
 
     // ---------- Series ----------
@@ -76,28 +77,28 @@ abstract class WorkoutDao {
     // ---------- Leitura com series ----------
 
     @Transaction
-    @Query("SELECT * FROM workouts WHERE id = :workoutId AND userId = :userId")
+    @Query("SELECT * FROM workouts WHERE id = :workoutId AND userId = :userId AND deletedAt IS NULL")
     abstract fun observeWorkoutWithSets(workoutId: String, userId: String): Flow<WorkoutWithSets?>
 
     @Transaction
-    @Query("SELECT * FROM workouts WHERE userId = :userId ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM workouts WHERE userId = :userId AND deletedAt IS NULL ORDER BY updatedAt DESC")
     abstract suspend fun getAllWithSets(userId: String): List<WorkoutWithSets>
 
     // ---------- Listas e metricas ----------
 
-    @Query(SUMMARY_SELECT + "WHERE w.userId = :userId GROUP BY w.id ORDER BY w.updatedAt DESC")
+    @Query(SUMMARY_SELECT + "WHERE w.userId = :userId AND w.deletedAt IS NULL GROUP BY w.id ORDER BY w.updatedAt DESC")
     abstract fun observeSummaries(userId: String): Flow<List<WorkoutSummary>>
 
     @Query(
         SUMMARY_SELECT +
-                "WHERE w.userId = :userId AND w.finishedAt IS NOT NULL " +
+                "WHERE w.userId = :userId AND w.finishedAt IS NOT NULL AND w.deletedAt IS NULL " +
                 "GROUP BY w.id ORDER BY w.finishedAt DESC"
     )
     abstract fun observeCompletedSummaries(userId: String): Flow<List<WorkoutSummary>>
 
     @Query(
         SUMMARY_SELECT +
-                "WHERE w.userId = :userId AND w.finishedAt IS NOT NULL " +
+                "WHERE w.userId = :userId AND w.finishedAt IS NOT NULL AND w.deletedAt IS NULL " +
                 "GROUP BY w.id ORDER BY w.finishedAt DESC LIMIT 1"
     )
     abstract fun observeLastCompletedSummary(userId: String): Flow<WorkoutSummary?>
@@ -107,7 +108,7 @@ abstract class WorkoutDao {
                 "COALESCE(SUM(s.weightKg * s.reps), 0.0) AS totalVolume " +
                 "FROM workouts w " +
                 "LEFT JOIN workout_sets s ON s.workoutId = w.id " +
-                "WHERE w.userId = :userId AND w.finishedAt IS NOT NULL"
+                "WHERE w.userId = :userId AND w.finishedAt IS NOT NULL AND w.deletedAt IS NULL"
     )
     abstract fun observeUserStats(userId: String): Flow<UserStats>
 
@@ -121,7 +122,7 @@ abstract class WorkoutDao {
         workout: WorkoutEntity,
         sets: List<WorkoutSetEntity>
     ): String {
-        insertWorkout(workout)
+        insertWorkout(workout.copy(needsSync = true))
         deleteSetsForWorkout(workout.id)
         if (sets.isNotEmpty()) {
             insertSets(sets.map { set ->
@@ -134,3 +135,4 @@ abstract class WorkoutDao {
         return workout.id
     }
 }
+
