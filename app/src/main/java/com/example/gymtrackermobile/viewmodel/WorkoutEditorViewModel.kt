@@ -78,9 +78,9 @@ class WorkoutEditorViewModel(application: Application) : AndroidViewModel(applic
     private var nextKey = 1L
 
     fun load(workoutId: String, initialExerciseIds: List<String> = emptyList()) {
-        if (loadedWorkoutId == workoutId && loadedInitialExerciseIds == initialExerciseIds) return
         loadedWorkoutId = workoutId
         loadedInitialExerciseIds = initialExerciseIds
+        _state.update { EditorUiState(isLoading = true, savedWorkoutId = null) }
 
         viewModelScope.launch {
             if (exerciseDao.count() == 0) {
