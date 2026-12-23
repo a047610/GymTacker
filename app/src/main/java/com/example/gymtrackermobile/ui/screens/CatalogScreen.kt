@@ -34,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -48,11 +49,21 @@ import com.example.gymtrackermobile.viewmodel.ExerciseCatalogViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogScreen(
+    workoutSaved: Boolean = false,
+    onWorkoutSavedHandled: () -> Unit = {},
     onContinueToWorkout: (List<ExerciseEntity>) -> Unit = {},
     viewModel: ExerciseCatalogViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
     val selectedCount = state.selectedExerciseIds.size
+
+    // A seleção já ficou num treino: o catálogo volta a ficar limpo
+    LaunchedEffect(workoutSaved) {
+        if (workoutSaved) {
+            viewModel.clearSelection()
+            onWorkoutSavedHandled()
+        }
+    }
 
     Scaffold(
         floatingActionButton = {

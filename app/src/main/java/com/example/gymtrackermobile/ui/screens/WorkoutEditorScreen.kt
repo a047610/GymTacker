@@ -76,6 +76,7 @@ private val pickerMuscles = listOf(
 fun WorkoutEditorScreen(
     workoutId: String,
     initialExerciseIds: List<String> = emptyList(),
+    onSaved: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutEditorViewModel = viewModel()
@@ -87,7 +88,7 @@ fun WorkoutEditorScreen(
         viewModel.load(workoutId, initialExerciseIds)
     }
     LaunchedEffect(state.savedWorkoutId) {
-        if (state.savedWorkoutId != null) onClose()
+        if (state.savedWorkoutId != null) onSaved()
     }
 
     if (state.isLoading) {

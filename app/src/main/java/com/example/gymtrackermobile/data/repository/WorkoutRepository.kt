@@ -109,21 +109,32 @@ class WorkoutRepository(
         }
     }
 
+    /**
+     * Ouve o Firestore em tempo real. Na primeira resposta, aplica primeiro o que é mais
+     * recente no servidor e só depois reenvia o que ficou pendente no telemóvel.
+     */
     fun startRemoteSync(userId: String, scope: CoroutineScope) {
         if (userId.isBlank()) return
         scope.launch {
+            var pendingSent = false
             remoteDataSource.observeRemoteWorkouts(userId).collect { remoteList ->
-                remoteList.forEach { remote ->
-                    val local = dao.observeWorkoutWithSets(remote.workout.id, userId).first()
-                    if (local == null || remote.workout.updatedAt > local.workout.updatedAt) {
-                        if (remote.workout.deletedAt != null) {
-                            dao.markDeleted(remote.workout.id, userId, remote.workout.deletedAt)
-                        } else {
-                            dao.saveWorkoutWithSets(remote.workout, remote.sets)
-                        }
-                    }
+                remoteList.forEach { applyRemote(userId, it) }
+                if (!pendingSent) {
+                    pendingSent = true
+                    dao.getPendingWithSets(userId).forEach { pushInBackground(userId, it) }
                 }
             }
         }
+    }
+
+    /** Ganha a versão com o updatedAt mais recente. */
+    private suspend fun applyRemote(userId: String, remote: WorkoutWithSets) {
+        val local = dao.findIncludingDeleted(remote.workout.id, userId)
+        val isNewer = if (local == null) {
+            remote.workout.deletedAt == null
+        } else {
+            remote.workout.updatedAt > local.updatedAt
+        }
+        if (isNewer) dao.saveFromRemote(remote.workout, remote.sets)
     }
 }

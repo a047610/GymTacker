@@ -143,6 +143,10 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
+    fun clearSelection() {
+        _uiState.update { it.copy(selectedExerciseIds = emptySet()) }
+    }
+
     fun getSelectedExercises(): List<ExerciseEntity> {
         val currentState = _uiState.value
         return currentState.exercises.filter { it.id in currentState.selectedExerciseIds }

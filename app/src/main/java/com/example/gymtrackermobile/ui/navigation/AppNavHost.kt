@@ -24,6 +24,9 @@ import com.example.gymtrackermobile.ui.screens.WorkoutsScreen
 import com.example.gymtrackermobile.viewmodel.AuthViewModel
 import kotlinx.coroutines.launch
 
+/** Recado do editor para o catálogo, pelo savedStateHandle do ecrã anterior. */
+private const val WORKOUT_SAVED_KEY = "workout_saved"
+
 @Composable
 fun AppNavHost(
     modifier: Modifier = Modifier,
@@ -88,8 +91,14 @@ fun AppNavHost(
                 }
             )
         }
-        composable(Routes.CATALOG) {
+        composable(Routes.CATALOG) { entry ->
+            val workoutSaved by remember(entry) {
+                entry.savedStateHandle.getStateFlow(WORKOUT_SAVED_KEY, false)
+            }.collectAsStateWithLifecycle()
+
             CatalogScreen(
+                workoutSaved = workoutSaved,
+                onWorkoutSavedHandled = { entry.savedStateHandle[WORKOUT_SAVED_KEY] = false },
                 onContinueToWorkout = { selectedExercises ->
                     val ids = selectedExercises.map { it.id }
                     navController.navigate(Routes.workoutEditor(NEW_WORKOUT_ID, ids))
@@ -117,6 +126,13 @@ fun AppNavHost(
             WorkoutEditorScreen(
                 workoutId = workoutId,
                 initialExerciseIds = initialExerciseIds,
+                onSaved = {
+                    // Avisa o ecrã anterior de que o treino ficou guardado
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(WORKOUT_SAVED_KEY, true)
+                    navController.popBackStack()
+                },
                 onClose = { navController.popBackStack() }
             )
         }

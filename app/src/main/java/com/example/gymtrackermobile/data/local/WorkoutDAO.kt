@@ -58,6 +58,10 @@ abstract class WorkoutDao {
     @Query("SELECT * FROM workouts WHERE id = :workoutId AND userId = :userId AND deletedAt IS NULL")
     abstract suspend fun getWorkoutById(workoutId: String, userId: String): WorkoutEntity?
 
+    /** Também devolve treinos apagados. A sync precisa disto para não os trazer de volta. */
+    @Query("SELECT * FROM workouts WHERE id = :workoutId AND userId = :userId")
+    abstract suspend fun findIncludingDeleted(workoutId: String, userId: String): WorkoutEntity?
+
     // ---------- Series ----------
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -87,6 +91,11 @@ abstract class WorkoutDao {
     @Transaction
     @Query("SELECT * FROM workouts WHERE userId = :userId AND deletedAt IS NULL ORDER BY updatedAt DESC")
     abstract suspend fun getAllWithSets(userId: String): List<WorkoutWithSets>
+
+    /** Treinos por enviar, incluindo os apagados. */
+    @Transaction
+    @Query("SELECT * FROM workouts WHERE userId = :userId AND needsSync = 1")
+    abstract suspend fun getPendingWithSets(userId: String): List<WorkoutWithSets>
 
     // ---------- Listas e metricas ----------
 
@@ -121,12 +130,25 @@ abstract class WorkoutDao {
 
     // ---------- Guardar tudo de uma vez ----------
 
+    /** Mudança feita na app: fica por enviar. */
     @Transaction
     open suspend fun saveWorkoutWithSets(
         workout: WorkoutEntity,
         sets: List<WorkoutSetEntity>
+    ): String = replaceWorkoutWithSets(workout.copy(needsSync = true), sets)
+
+    /** Dados vindos do Firestore: já estão no servidor, não ficam por enviar. */
+    @Transaction
+    open suspend fun saveFromRemote(
+        workout: WorkoutEntity,
+        sets: List<WorkoutSetEntity>
+    ): String = replaceWorkoutWithSets(workout.copy(needsSync = false), sets)
+
+    private suspend fun replaceWorkoutWithSets(
+        workout: WorkoutEntity,
+        sets: List<WorkoutSetEntity>
     ): String {
-        insertWorkout(workout.copy(needsSync = true))
+        insertWorkout(workout)
         deleteSetsForWorkout(workout.id)
         if (sets.isNotEmpty()) {
             insertSets(sets.map { set ->
