@@ -41,6 +41,10 @@ abstract class WorkoutDao {
     @Query("UPDATE workouts SET deletedAt = :deletedAt, updatedAt = :deletedAt, needsSync = 1 WHERE id = :workoutId AND userId = :userId")
     abstract suspend fun markDeleted(workoutId: String, userId: String, deletedAt: Long)
 
+    /** Só marca como enviado se o treino não mudou entretanto (mesmo updatedAt). */
+    @Query("UPDATE workouts SET needsSync = 0 WHERE id = :workoutId AND userId = :userId AND updatedAt = :updatedAt")
+    abstract suspend fun markSynced(workoutId: String, userId: String, updatedAt: Long)
+
     @Query("DELETE FROM workouts WHERE userId = :userId")
     abstract suspend fun deleteAllForUser(userId: String)
 

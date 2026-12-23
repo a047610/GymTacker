@@ -22,13 +22,16 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,6 +45,7 @@ import com.example.gymtrackermobile.model.ExerciseEntity
 import com.example.gymtrackermobile.ui.components.BackButton
 import com.example.gymtrackermobile.viewmodel.ExerciseCatalogViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogScreen(
     onContinueToWorkout: (List<ExerciseEntity>) -> Unit = {},
@@ -73,6 +77,21 @@ fun CatalogScreen(
                     text = "Catálogo de Exercícios",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            PrimaryTabRow(selectedTabIndex = if (state.onlyFavorites) 1 else 0) {
+                Tab(
+                    selected = !state.onlyFavorites,
+                    onClick = { viewModel.onOnlyFavoritesChanged(false) },
+                    text = { Text("Todos") }
+                )
+                Tab(
+                    selected = state.onlyFavorites,
+                    onClick = { viewModel.onOnlyFavoritesChanged(true) },
+                    text = { Text("Favoritos") }
                 )
             }
 
@@ -135,7 +154,13 @@ fun CatalogScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Não foram encontrados exercícios.")
+                        Text(
+                            if (state.onlyFavorites && state.likedExerciseIds.isEmpty()) {
+                                "Ainda não tens favoritos. Toca no coração de um exercício."
+                            } else {
+                                "Não foram encontrados exercícios."
+                            }
+                        )
                     }
                 }
 

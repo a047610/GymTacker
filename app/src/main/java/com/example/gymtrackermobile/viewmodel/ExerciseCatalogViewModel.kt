@@ -25,6 +25,7 @@ data class CatalogUiState(
     val muscles: List<String> = listOf("Todos"),
     val selectedMuscle: String = "Todos",
     val searchQuery: String = "",
+    val onlyFavorites: Boolean = false,
     val likedExerciseIds: Set<String> = emptySet(),
     val selectedExerciseIds: Set<String> = emptySet(),
     val errorMessage: String? = null
@@ -53,7 +54,7 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
                     else favoriteDao.observeFavoriteExerciseIds(uid)
                 }
                 .collect { favoriteIds ->
-                    _uiState.update { it.copy(likedExerciseIds = favoriteIds.toSet()) }
+                    _uiState.update { it.copy(likedExerciseIds = favoriteIds.toSet()).refiltered() }
                 }
         }
 
@@ -90,14 +91,9 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
                         state.copy(
                             isLoading = false,
                             exercises = list,
-                            filteredExercises = filterList(
-                                list = list,
-                                query = state.searchQuery,
-                                muscle = state.selectedMuscle
-                            ),
                             muscles = availableMuscles,
                             errorMessage = null
-                        )
+                        ).refiltered()
                     }
                 }
                 .onFailure { exception ->
@@ -113,29 +109,15 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
     }
 
     fun onSearchQueryChanged(query: String) {
-        _uiState.update { state ->
-            state.copy(
-                searchQuery = query,
-                filteredExercises = filterList(
-                    list = state.exercises,
-                    query = query,
-                    muscle = state.selectedMuscle
-                )
-            )
-        }
+        _uiState.update { it.copy(searchQuery = query).refiltered() }
     }
 
     fun onMuscleSelected(muscle: String) {
-        _uiState.update { state ->
-            state.copy(
-                selectedMuscle = muscle,
-                filteredExercises = filterList(
-                    list = state.exercises,
-                    query = state.searchQuery,
-                    muscle = muscle
-                )
-            )
-        }
+        _uiState.update { it.copy(selectedMuscle = muscle).refiltered() }
+    }
+
+    fun onOnlyFavoritesChanged(onlyFavorites: Boolean) {
+        _uiState.update { it.copy(onlyFavorites = onlyFavorites).refiltered() }
     }
 
     fun toggleLike(exerciseId: String) {
@@ -164,6 +146,12 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
     fun getSelectedExercises(): List<ExerciseEntity> {
         val currentState = _uiState.value
         return currentState.exercises.filter { it.id in currentState.selectedExerciseIds }
+    }
+
+    /** Volta a calcular a lista visível a partir do separador, do músculo e da pesquisa. */
+    private fun CatalogUiState.refiltered(): CatalogUiState {
+        val base = if (onlyFavorites) exercises.filter { it.id in likedExerciseIds } else exercises
+        return copy(filteredExercises = filterList(base, searchQuery, selectedMuscle))
     }
 
     private fun filterList(

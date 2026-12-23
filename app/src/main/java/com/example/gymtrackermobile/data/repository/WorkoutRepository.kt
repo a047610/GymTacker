@@ -8,13 +8,19 @@ import com.example.gymtrackermobile.model.WorkoutSetEntity
 import com.example.gymtrackermobile.model.WorkoutSummary
 import com.example.gymtrackermobile.model.WorkoutWithSets
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+/** Vive tanto como a app: o envio continua mesmo que o ecrã feche. */
+private val appSyncScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
 class WorkoutRepository(
     private val dao: WorkoutDao,
-    private val remoteDataSource: FirestoreRemoteDataSource = FirestoreRemoteDataSource()
+    private val remoteDataSource: FirestoreRemoteDataSource = FirestoreRemoteDataSource(),
+    private val syncScope: CoroutineScope = appSyncScope
 ) {
 
     fun observeSummaries(userId: String): Flow<List<WorkoutSummary>> =
@@ -30,7 +36,7 @@ class WorkoutRepository(
         val id = dao.saveWorkoutWithSets(workout, sets)
         val updated = getWorkoutWithSets(id, currentUserId)
         if (updated != null) {
-            remoteDataSource.syncWorkout(currentUserId, updated)
+            pushInBackground(currentUserId, updated)
         }
         return Result.success(id)
     }
@@ -41,7 +47,7 @@ class WorkoutRepository(
         if (updatedRows > 0) {
             val updated = getWorkoutWithSets(workoutId, userId)
             if (updated != null) {
-                remoteDataSource.syncWorkout(userId, updated)
+                pushInBackground(userId, updated)
             }
             return Result.success(Unit)
         }
@@ -54,7 +60,7 @@ class WorkoutRepository(
         if (updatedRows > 0) {
             val updated = getWorkoutWithSets(workoutId, userId)
             if (updated != null) {
-                remoteDataSource.syncWorkout(userId, updated)
+                pushInBackground(userId, updated)
             }
             return Result.success(Unit)
         }
@@ -65,7 +71,10 @@ class WorkoutRepository(
         if (userId.isBlank()) return Result.failure(IllegalStateException("Sessão inválida."))
         val now = System.currentTimeMillis()
         dao.markDeleted(workoutId, userId, now)
-        remoteDataSource.markWorkoutDeleted(userId, workoutId, now)
+        syncScope.launch {
+            remoteDataSource.markWorkoutDeleted(userId, workoutId, now)
+                .onSuccess { dao.markSynced(workoutId, userId, now) }
+        }
         return Result.success(Unit)
     }
 
@@ -84,9 +93,20 @@ class WorkoutRepository(
         )
         val duplicated = getWorkoutWithSets(newId, userId)
         if (duplicated != null) {
-            remoteDataSource.syncWorkout(userId, duplicated)
+            pushInBackground(userId, duplicated)
         }
         return newId
+    }
+
+    /**
+     * Envia sem bloquear quem chama. Sem rede, o Firestore só responde quando ela voltar;
+     * até lá o treino fica com needsSync = true.
+     */
+    private fun pushInBackground(userId: String, workout: WorkoutWithSets) {
+        syncScope.launch {
+            remoteDataSource.syncWorkout(userId, workout)
+                .onSuccess { dao.markSynced(workout.workout.id, userId, workout.workout.updatedAt) }
+        }
     }
 
     fun startRemoteSync(userId: String, scope: CoroutineScope) {
