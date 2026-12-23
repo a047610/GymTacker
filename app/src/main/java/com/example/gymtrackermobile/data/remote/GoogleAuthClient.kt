@@ -2,9 +2,11 @@ package com.example.gymtrackermobile.data.remote
 
 import android.content.Context
 import android.util.Log
+import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import com.example.gymtrackermobile.R
@@ -46,6 +48,16 @@ class GoogleAuthClient(context: Context) {
         } catch (e: GoogleIdTokenParsingException) {
             Log.w(TAG, "ID token do Google inválido")
             Result.failure(e)
+        }
+    }
+
+    /** Esquece a conta Google escolhida. Chamar no logout. */
+    suspend fun clearCredentialState() {
+        try {
+            credentialManager.clearCredentialState(ClearCredentialStateRequest())
+        } catch (e: ClearCredentialException) {
+            // A sessão do Firebase já terminou; aqui basta registar.
+            Log.w(TAG, "Não foi possível limpar a conta Google: ${e.type}")
         }
     }
 

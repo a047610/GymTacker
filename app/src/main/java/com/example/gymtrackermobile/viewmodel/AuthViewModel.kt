@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.gymtrackermobile.R
 import com.example.gymtrackermobile.data.repository.AuthRepository
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
@@ -72,8 +73,8 @@ class AuthViewModel(
             setError(R.string.error_email_invalid)
             return
         }
+        if (!startLoading()) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorRes = null, infoRes = null) }
             repository.sendPasswordReset(cleanEmail)
                 .onSuccess {
                     _uiState.update { it.copy(isLoading = false, infoRes = R.string.auth_reset_sent) }
@@ -102,14 +103,21 @@ class AuthViewModel(
     }
 
     private fun launchAuth(call: suspend () -> Result<Unit>) {
+        if (!startLoading()) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorRes = null) }
             call()
                 .onSuccess { syncUser() }
                 .onFailure { error ->
                     _uiState.update { it.copy(isLoading = false, errorRes = error.toErrorRes()) }
                 }
         }
+    }
+
+    /** Limpa as mensagens e liga o loading. Devolve false se já houver um pedido a correr. */
+    private fun startLoading(): Boolean {
+        if (_uiState.value.isLoading) return false
+        _uiState.update { it.copy(isLoading = true, errorRes = null, infoRes = null) }
+        return true
     }
 
     private fun syncUser() {
@@ -123,7 +131,7 @@ class AuthViewModel(
     }
 
     private fun setError(@StringRes errorRes: Int) {
-        _uiState.update { it.copy(errorRes = errorRes) }
+        _uiState.update { it.copy(errorRes = errorRes, infoRes = null) }
     }
 
     private fun isValidEmail(email: String): Boolean =
@@ -135,6 +143,7 @@ class AuthViewModel(
         is FirebaseAuthInvalidUserException,
         is FirebaseAuthInvalidCredentialsException -> R.string.error_invalid_credentials
         is FirebaseNetworkException -> R.string.error_network
+        is FirebaseTooManyRequestsException -> R.string.error_too_many_requests
         else -> R.string.error_generic
     }
 }

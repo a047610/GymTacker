@@ -1,5 +1,6 @@
 package com.example.gymtrackermobile.data.repository
 
+import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -37,16 +38,27 @@ class AuthRepository(
     suspend fun register(name: String, email: String, password: String): Result<Unit> =
         try {
             val result = auth.createUserWithEmailAndPassword(email, password).await()
-            val profile = UserProfileChangeRequest.Builder()
-                .setDisplayName(name)
-                .build()
-            result.user?.updateProfile(profile)?.await()
+            result.user?.let { saveDisplayName(it, name) }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Result.failure(e)
         }
+
+    /** Nesta altura a conta já existe: se o nome falhar, o registo conta na mesma como feito. */
+    private suspend fun saveDisplayName(user: FirebaseUser, name: String) {
+        try {
+            val profile = UserProfileChangeRequest.Builder()
+                .setDisplayName(name)
+                .build()
+            user.updateProfile(profile).await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AuthRepository", "Conta criada, mas o nome não foi guardado", e)
+        }
+    }
 
     suspend fun loginWithGoogle(idToken: String): Result<Unit> =
         try {

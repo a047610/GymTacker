@@ -35,16 +35,17 @@ fun AppNavHost(
         if (authViewModel.uiState.value.isLoggedIn) Routes.HOME else Routes.LOGIN
     }
 
+    val context = LocalContext.current
+    // Scope do NavHost: continua vivo quando se muda de ecrã (o logout precisa disso)
+    val scope = rememberCoroutineScope()
+    val googleAuthClient = remember(context) { GoogleAuthClient(context) }
+
     NavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier
     ) {
         composable(Routes.LOGIN) {
-            val context = LocalContext.current
-            val scope = rememberCoroutineScope()
-            val googleAuthClient = remember(context) { GoogleAuthClient(context) }
-
             AuthScreen(
                 state = authState,
                 onLogin = authViewModel::login,
@@ -80,6 +81,7 @@ fun AppNavHost(
                 },
                 onLogout = {
                     authViewModel.logout()
+                    scope.launch { googleAuthClient.clearCredentialState() }
                     navController.navigate(Routes.LOGIN) {
                         popUpTo(Routes.HOME) { inclusive = true }
                     }
