@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymtrackermobile.model.ExerciseEntity
+import com.example.gymtrackermobile.ui.components.BackButton
 import com.example.gymtrackermobile.viewmodel.ExerciseCatalogViewModel
 
 @Composable
@@ -66,11 +67,14 @@ fun CatalogScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Text(
-                text = "Catálogo de Exercícios",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BackButton()
+                Text(
+                    text = "Catálogo de Exercícios",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
 

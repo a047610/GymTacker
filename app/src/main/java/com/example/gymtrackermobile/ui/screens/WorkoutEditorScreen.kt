@@ -48,6 +48,7 @@ import com.example.gymtrackermobile.R
 import com.example.gymtrackermobile.model.ExerciseEntity
 import com.example.gymtrackermobile.model.NEW_WORKOUT_ID
 import com.example.gymtrackermobile.model.WorkoutLimits
+import com.example.gymtrackermobile.ui.components.BackButton
 import com.example.gymtrackermobile.viewmodel.DraftSet
 import com.example.gymtrackermobile.viewmodel.WorkoutEditorViewModel
 
@@ -106,13 +107,16 @@ fun WorkoutEditorScreen(
             .padding(horizontal = 16.dp)
     ) {
         Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(
-                if (workoutId == NEW_WORKOUT_ID) R.string.editor_title_new else R.string.editor_title_edit
-            ),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            BackButton()
+            Text(
+                text = stringResource(
+                    if (workoutId == NEW_WORKOUT_ID) R.string.editor_title_new else R.string.editor_title_edit
+                ),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+        }
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedTextField(
             value = state.name,

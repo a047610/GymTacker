@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gymtrackermobile.R
 import com.example.gymtrackermobile.model.WorkoutStatus
 import com.example.gymtrackermobile.model.WorkoutSummary
+import com.example.gymtrackermobile.ui.components.BackButton
 import com.example.gymtrackermobile.viewmodel.WorkoutsViewModel
 import java.text.DateFormat
 import java.util.Date
@@ -60,11 +61,14 @@ fun WorkoutsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(R.string.workouts_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BackButton()
+                Text(
+                    text = stringResource(R.string.workouts_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             Button(onClick = onCreate) {
                 Text(stringResource(R.string.workouts_new))
             }
