@@ -23,6 +23,7 @@
     <string name="error_invalid_credentials">Email ou palavra-passe incorretos.</string>
     <string name="error_network">Sem ligação à internet. Tenta novamente.</string>
     <string name="error_generic">Ocorreu um erro. Tenta novamente.</string>
+    <string name="error_google_login">Não foi possível entrar com o Google. Verifica a ligação e se há uma conta Google no dispositivo.</string>
     <string name="home_welcome">Olá, %1$s</string>
     <string name="home_logged_as">Sessão iniciada como %1$s</string>
     <string name="home_placeholder">Em breve: dashboard e definições.</string>
