@@ -69,7 +69,7 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
         WorkoutSetEntity::class,
         UserFavoriteEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -91,7 +91,6 @@ abstract class AppDatabase : RoomDatabase() {
                     "gym_tracker.db"
                 )
                     .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
-                    .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }
             }
