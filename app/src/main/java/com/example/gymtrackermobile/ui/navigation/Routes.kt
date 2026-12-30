@@ -8,6 +8,7 @@ object Routes {
     const val CATALOG = "catalog"
 
     const val PROFILE = "profile"
+    const val SETTINGS = "settings"
 
     const val WORKOUTS = "workouts"
     const val WORKOUT_EDITOR = "workout_editor/{workoutId}?exerciseIds={exerciseIds}"

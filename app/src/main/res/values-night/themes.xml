@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Evita o ecrã branco no arranque quando o telemóvel está em modo escuro -->
+    <style name="Theme.GymTracker" parent="android:Theme.Material.NoActionBar" />
+</resources>

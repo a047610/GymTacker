@@ -65,6 +65,12 @@
     <string name="profile_history_title">Histórico</string>
     <string name="profile_history_empty">Ainda não tens treinos concluídos. Conclui um treino para o veres aqui.</string>
 
+    <string name="settings_title">Definições</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Igual ao telemóvel</string>
+    <string name="settings_theme_light">Claro</string>
+    <string name="settings_theme_dark">Escuro</string>
+
     <string name="editor_title_new">Novo treino</string>
     <string name="editor_title_edit">Editar treino</string>
     <string name="editor_name_label">Nome do treino</string>

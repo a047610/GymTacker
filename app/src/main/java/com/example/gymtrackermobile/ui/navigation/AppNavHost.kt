@@ -16,10 +16,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.gymtrackermobile.data.remote.GoogleAuthClient
 import com.example.gymtrackermobile.model.NEW_WORKOUT_ID
+import com.example.gymtrackermobile.model.ThemeMode
 import com.example.gymtrackermobile.ui.screens.AuthScreen
 import com.example.gymtrackermobile.ui.screens.CatalogScreen
 import com.example.gymtrackermobile.ui.screens.HomeScreen
 import com.example.gymtrackermobile.ui.screens.ProfileScreen
+import com.example.gymtrackermobile.ui.screens.SettingsScreen
 import com.example.gymtrackermobile.ui.screens.WorkoutEditorScreen
 import com.example.gymtrackermobile.ui.screens.WorkoutsScreen
 import com.example.gymtrackermobile.viewmodel.AuthViewModel
@@ -30,6 +32,8 @@ private const val WORKOUT_SAVED_KEY = "workout_saved"
 
 @Composable
 fun AppNavHost(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
     authViewModel: AuthViewModel = viewModel()
@@ -86,6 +90,9 @@ fun AppNavHost(
                 onOpenProfile = {
                     navController.navigate(Routes.PROFILE)
                 },
+                onOpenSettings = {
+                    navController.navigate(Routes.SETTINGS)
+                },
                 onLogout = {
                     authViewModel.logout()
                     scope.launch { googleAuthClient.clearCredentialState() }
@@ -113,6 +120,12 @@ fun AppNavHost(
             ProfileScreen(
                 userName = authState.userName,
                 userEmail = authState.userEmail
+            )
+        }
+        composable(Routes.SETTINGS) {
+            SettingsScreen(
+                themeMode = themeMode,
+                onThemeModeChange = onThemeModeChange
             )
         }
         composable(Routes.WORKOUTS) {
