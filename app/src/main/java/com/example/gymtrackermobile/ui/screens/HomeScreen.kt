@@ -25,6 +25,7 @@ fun HomeScreen(
     userEmail: String,
     onOpenCatalog: () -> Unit,
     onOpenWorkouts: () -> Unit,
+    onOpenProfile: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -46,11 +47,6 @@ fun HomeScreen(
             text = stringResource(R.string.home_logged_as, userEmail),
             style = MaterialTheme.typography.bodyMedium
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.home_placeholder),
-            style = MaterialTheme.typography.bodyLarge
-        )
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = onOpenCatalog) {
             Text("Catálogo de Exercícios")
@@ -58,6 +54,10 @@ fun HomeScreen(
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = onOpenWorkouts) {
             Text(stringResource(R.string.workouts_title))
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Button(onClick = onOpenProfile) {
+            Text(stringResource(R.string.profile_title))
         }
         Spacer(modifier = Modifier.height(24.dp))
         OutlinedButton(onClick = onLogout) {

@@ -5,6 +5,7 @@ import com.example.gymtrackermobile.data.remote.FirestoreRemoteDataSource
 import com.example.gymtrackermobile.model.WorkoutEntity
 import com.example.gymtrackermobile.model.WorkoutLimits
 import com.example.gymtrackermobile.model.WorkoutSetEntity
+import com.example.gymtrackermobile.model.UserStats
 import com.example.gymtrackermobile.model.WorkoutSummary
 import com.example.gymtrackermobile.model.WorkoutWithSets
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,12 @@ class WorkoutRepository(
 
     fun observeSummaries(userId: String): Flow<List<WorkoutSummary>> =
         dao.observeSummaries(userId)
+
+    fun observeCompletedSummaries(userId: String): Flow<List<WorkoutSummary>> =
+        dao.observeCompletedSummaries(userId)
+
+    fun observeUserStats(userId: String): Flow<UserStats> =
+        dao.observeUserStats(userId)
 
     suspend fun getWorkoutWithSets(workoutId: String, userId: String): WorkoutWithSets? =
         dao.observeWorkoutWithSets(workoutId, userId).first()

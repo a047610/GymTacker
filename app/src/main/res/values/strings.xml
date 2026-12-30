@@ -27,7 +27,6 @@
     <string name="error_google_login">Não foi possível entrar com o Google. Verifica a ligação e se há uma conta Google no dispositivo.</string>
     <string name="home_welcome">Olá, %1$s</string>
     <string name="home_logged_as">Sessão iniciada como %1$s</string>
-    <string name="home_placeholder">Em breve: dashboard e definições.</string>
     <string name="action_logout">Terminar sessão</string>
     <string name="workouts_title">Treinos</string>
     <string name="workouts_new">Novo treino</string>
@@ -35,7 +34,16 @@
     <string name="workouts_status_draft">Rascunho</string>
     <string name="workouts_status_in_progress">Em curso</string>
     <string name="workouts_status_completed">Concluído</string>
-    <string name="workouts_summary_line">%1$d exercícios · %2$d séries · %3$s kg</string>
+    <!-- As duas primeiras partes vêm dos plurals de baixo -->
+    <string name="workouts_summary_line">%1$s · %2$s · %3$s kg</string>
+    <plurals name="workouts_exercise_count">
+        <item quantity="one">%1$d exercício</item>
+        <item quantity="other">%1$d exercícios</item>
+    </plurals>
+    <plurals name="workouts_set_count">
+        <item quantity="one">%1$d série</item>
+        <item quantity="other">%1$d séries</item>
+    </plurals>
     <string name="workouts_action_start">Iniciar</string>
     <string name="workouts_action_finish">Concluir</string>
     <string name="workouts_action_edit">Editar</string>
@@ -45,6 +53,17 @@
     <string name="workouts_delete_message">O treino \"%1$s\" e as suas séries serão apagados. Esta ação não pode ser desfeita.</string>
     <string name="workouts_cancel">Cancelar</string>
     <string name="workouts_copy_suffix">(cópia)</string>
+
+    <string name="profile_title">Perfil</string>
+    <string name="profile_completed_workouts">Treinos concluídos</string>
+    <string name="profile_total_volume">Peso total levantado</string>
+    <string name="profile_volume_value">%1$s kg</string>
+    <string name="profile_chart_title">Peso levantado por treino</string>
+    <string name="profile_chart_hint">Últimos treinos concluídos. Toca numa barra para ver o treino.</string>
+    <string name="profile_chart_selected">%1$s · %2$s · %3$s kg</string>
+    <string name="profile_chart_description">Gráfico de barras com o peso levantado nos últimos %1$d treinos. O maior foi %2$s kg.</string>
+    <string name="profile_history_title">Histórico</string>
+    <string name="profile_history_empty">Ainda não tens treinos concluídos. Conclui um treino para o veres aqui.</string>
 
     <string name="editor_title_new">Novo treino</string>
     <string name="editor_title_edit">Editar treino</string>

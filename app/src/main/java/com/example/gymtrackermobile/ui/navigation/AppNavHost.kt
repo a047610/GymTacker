@@ -19,6 +19,7 @@ import com.example.gymtrackermobile.model.NEW_WORKOUT_ID
 import com.example.gymtrackermobile.ui.screens.AuthScreen
 import com.example.gymtrackermobile.ui.screens.CatalogScreen
 import com.example.gymtrackermobile.ui.screens.HomeScreen
+import com.example.gymtrackermobile.ui.screens.ProfileScreen
 import com.example.gymtrackermobile.ui.screens.WorkoutEditorScreen
 import com.example.gymtrackermobile.ui.screens.WorkoutsScreen
 import com.example.gymtrackermobile.viewmodel.AuthViewModel
@@ -82,6 +83,9 @@ fun AppNavHost(
                 onOpenWorkouts = {
                     navController.navigate(Routes.WORKOUTS)
                 },
+                onOpenProfile = {
+                    navController.navigate(Routes.PROFILE)
+                },
                 onLogout = {
                     authViewModel.logout()
                     scope.launch { googleAuthClient.clearCredentialState() }
@@ -103,6 +107,12 @@ fun AppNavHost(
                     val ids = selectedExercises.map { it.id }
                     navController.navigate(Routes.workoutEditor(NEW_WORKOUT_ID, ids))
                 }
+            )
+        }
+        composable(Routes.PROFILE) {
+            ProfileScreen(
+                userName = authState.userName,
+                userEmail = authState.userEmail
             )
         }
         composable(Routes.WORKOUTS) {

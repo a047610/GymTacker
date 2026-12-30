@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -165,12 +166,7 @@ private fun WorkoutCard(
                 )
             }
             Text(
-                text = stringResource(
-                    R.string.workouts_summary_line,
-                    workout.exerciseCount,
-                    workout.setCount,
-                    formatVolume(workout.totalVolume)
-                ),
+                text = workoutSummaryLine(workout),
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(text = date, style = MaterialTheme.typography.bodySmall)
@@ -212,6 +208,15 @@ private fun WorkoutSummary.status(): WorkoutStatus = when {
     startedAt != null -> WorkoutStatus.IN_PROGRESS
     else -> WorkoutStatus.DRAFT
 }
+
+/** Linha "1 exercício · 2 séries · 800 kg", usada nos Treinos e no Perfil. */
+@Composable
+internal fun workoutSummaryLine(workout: WorkoutSummary): String = stringResource(
+    R.string.workouts_summary_line,
+    pluralStringResource(R.plurals.workouts_exercise_count, workout.exerciseCount, workout.exerciseCount),
+    pluralStringResource(R.plurals.workouts_set_count, workout.setCount, workout.setCount),
+    formatVolume(workout.totalVolume)
+)
 
 internal fun formatVolume(volume: Double): String {
     val pattern = if (volume % 1.0 == 0.0) "%,.0f" else "%,.1f"
