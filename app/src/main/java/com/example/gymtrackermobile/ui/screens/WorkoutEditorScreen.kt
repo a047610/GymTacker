@@ -48,29 +48,10 @@ import com.example.gymtrackermobile.R
 import com.example.gymtrackermobile.model.ExerciseEntity
 import com.example.gymtrackermobile.model.NEW_WORKOUT_ID
 import com.example.gymtrackermobile.model.WorkoutLimits
+import com.example.gymtrackermobile.model.muscleLabels
 import com.example.gymtrackermobile.ui.components.BackButton
 import com.example.gymtrackermobile.viewmodel.DraftSet
 import com.example.gymtrackermobile.viewmodel.WorkoutEditorViewModel
-
-private val pickerMuscles = listOf(
-    "chest" to "Peito",
-    "lats" to "Dorsais",
-    "middle back" to "Costas (meio)",
-    "lower back" to "Lombar",
-    "traps" to "Trapézio",
-    "shoulders" to "Ombros",
-    "biceps" to "Bíceps",
-    "triceps" to "Tríceps",
-    "forearms" to "Antebraços",
-    "abdominals" to "Abdominais",
-    "quadriceps" to "Quadríceps",
-    "hamstrings" to "Isquiotibiais",
-    "glutes" to "Glúteos",
-    "calves" to "Gémeos",
-    "abductors" to "Abdutores",
-    "adductors" to "Adutores",
-    "neck" to "Pescoço"
-)
 
 @Composable
 fun WorkoutEditorScreen(
@@ -347,7 +328,7 @@ private fun ExercisePickerDialog(
                             label = { Text(stringResource(R.string.picker_all)) }
                         )
                     }
-                    items(pickerMuscles, key = { it.first }) { (key, label) ->
+                    items(muscleLabels.toList(), key = { it.first }) { (key, label) ->
                         FilterChip(
                             selected = muscle == key,
                             onClick = { viewModel.setPickerMuscle(key) },

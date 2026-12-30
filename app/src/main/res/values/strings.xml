@@ -101,4 +101,7 @@
 
     <string name="action_forgot_password">Esqueci-me da palavra-passe</string>
     <string name="auth_reset_sent">Se existir uma conta com este email, enviámos as instruções para repor a palavra-passe.</string>
+
+    <string name="favorite_add">Adicionar aos favoritos</string>
+    <string name="favorite_remove">Remover dos favoritos</string>
 </resources>

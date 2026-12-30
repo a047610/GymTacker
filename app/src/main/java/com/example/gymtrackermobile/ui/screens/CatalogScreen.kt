@@ -39,10 +39,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.gymtrackermobile.R
 import com.example.gymtrackermobile.model.ExerciseEntity
+import com.example.gymtrackermobile.model.equipmentLabel
+import com.example.gymtrackermobile.model.muscleLabel
 import com.example.gymtrackermobile.ui.components.BackButton
 import com.example.gymtrackermobile.viewmodel.ExerciseCatalogViewModel
 
@@ -126,7 +130,7 @@ fun CatalogScreen(
                     FilterChip(
                         selected = state.selectedMuscle.equals(muscle, ignoreCase = true),
                         onClick = { viewModel.onMuscleSelected(muscle) },
-                        label = { Text(muscle.replaceFirstChar { it.uppercase() }) }
+                        label = { Text(muscleLabel(muscle)) }
                     )
                 }
             }
@@ -208,8 +212,7 @@ private fun ExerciseCard(
     onToggleLike: () -> Unit,
     onToggleSelect: () -> Unit
 ) {
-    val primaryMuscleText = exercise.primaryMuscles.joinToString(", ").ifBlank { "Geral" }
-    val equipmentText = exercise.equipment?.takeIf { it.isNotBlank() } ?: "Sem equipamento"
+    val primaryMuscleText = exercise.primaryMuscles.joinToString(", ") { muscleLabel(it) }.ifBlank { "Geral" }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -241,7 +244,7 @@ private fun ExerciseCard(
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
-                    text = "Equipamento: $equipmentText",
+                    text = "Equipamento: ${equipmentLabel(exercise.equipment)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -251,7 +254,9 @@ private fun ExerciseCard(
                 IconButton(onClick = onToggleLike) {
                     Icon(
                         imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                        contentDescription = "Like",
+                        contentDescription = stringResource(
+                            if (isLiked) R.string.favorite_remove else R.string.favorite_add
+                        ),
                         tint = if (isLiked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

@@ -8,6 +8,8 @@ import com.example.gymtrackermobile.data.remote.FirestoreRemoteDataSource
 import com.example.gymtrackermobile.data.repository.AuthRepository
 import com.example.gymtrackermobile.model.ExerciseEntity
 import com.example.gymtrackermobile.model.UserFavoriteEntity
+import com.example.gymtrackermobile.model.matchesSearch
+import com.example.gymtrackermobile.model.muscleLabel
 import com.example.gymtrackermobile.repository.ExerciseRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -85,7 +87,7 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
                         .map { muscle -> muscle.trim() }
                         .filter { it.isNotEmpty() }
                         .distinctBy { it.lowercase() }
-                        .sortedBy { it.lowercase() }
+                        .sortedBy { muscleLabel(it) }
 
                     _uiState.update { state ->
                         state.copy(
@@ -163,17 +165,11 @@ class ExerciseCatalogViewModel(application: Application) : AndroidViewModel(appl
         query: String,
         muscle: String
     ): List<ExerciseEntity> {
-        val trimmedQuery = query.trim()
         return list.filter { exercise ->
             val matchesMuscle = muscle.equals("Todos", ignoreCase = true) ||
                     exercise.primaryMuscles.any { it.equals(muscle, ignoreCase = true) }
 
-            val matchesQuery = trimmedQuery.isEmpty() ||
-                    exercise.name.contains(trimmedQuery, ignoreCase = true) ||
-                    exercise.primaryMuscles.any { it.contains(trimmedQuery, ignoreCase = true) } ||
-                    (exercise.equipment?.contains(trimmedQuery, ignoreCase = true) == true)
-
-            matchesMuscle && matchesQuery
+            matchesMuscle && exercise.matchesSearch(query)
         }
     }
 }
