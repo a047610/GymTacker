@@ -3,6 +3,7 @@ package com.example.gymtrackermobile.data.local
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.gymtrackermobile.model.UserFavoriteEntity
 import com.example.gymtrackermobile.model.WorkoutEntity
 import com.example.gymtrackermobile.model.WorkoutSetEntity
 import kotlinx.coroutines.flow.first
@@ -95,5 +96,37 @@ class WorkoutDaoTest {
 
         assertEquals(1, dao.observeSummaries("u1").first().size)
         assertTrue(dao.getPendingWithSets("u1").isEmpty())
+    }
+
+    @Test
+    fun deletingOneUserKeepsTheOther() = runBlocking {
+        listOf("u1" to "a", "u2" to "b").forEach { (user, id) ->
+            dao.saveWorkoutWithSets(workout(id, user), listOf(set("s-$id", id, 80.0, 10)))
+            db.userFavoriteDao().addFavorite(UserFavoriteEntity(user, "e1"))
+        }
+        // Os treinos marcados como apagados também têm de sair
+        dao.saveWorkoutWithSets(workout("c", "u1"), emptyList())
+        dao.markDeleted("c", "u1", 200L)
+
+        RoomUserData(db).deleteAllUserData("u1")
+
+        assertTrue(dao.observeSummaries("u1").first().isEmpty())
+        assertEquals(null, dao.findIncludingDeleted("c", "u1"))
+        assertEquals(0.0, dao.observeWorkoutVolume("a").first(), 0.001)
+        assertTrue(db.userFavoriteDao().getFavoriteExerciseIds("u1").isEmpty())
+
+        assertEquals(800.0, dao.observeSummaries("u2").first().single().totalVolume, 0.001)
+        assertEquals(listOf("e1"), db.userFavoriteDao().getFavoriteExerciseIds("u2"))
+    }
+
+    @Test
+    fun markAllForResendOnlyTouchesThatUser() = runBlocking {
+        dao.saveFromRemote(workout("a", "u1"), emptyList())
+        dao.saveFromRemote(workout("b", "u2"), emptyList())
+
+        dao.markAllForResend("u1")
+
+        assertEquals(1, dao.getPendingWithSets("u1").size)
+        assertTrue(dao.getPendingWithSets("u2").isEmpty())
     }
 }

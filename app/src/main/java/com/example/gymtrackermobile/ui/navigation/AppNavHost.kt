@@ -1,6 +1,7 @@
 package com.example.gymtrackermobile.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -17,6 +18,7 @@ import androidx.navigation.navArgument
 import com.example.gymtrackermobile.data.remote.GoogleAuthClient
 import com.example.gymtrackermobile.model.NEW_WORKOUT_ID
 import com.example.gymtrackermobile.model.ThemeMode
+import com.example.gymtrackermobile.ui.components.DeleteAccountDialog
 import com.example.gymtrackermobile.ui.screens.AuthScreen
 import com.example.gymtrackermobile.ui.screens.CatalogScreen
 import com.example.gymtrackermobile.ui.screens.HomeScreen
@@ -25,6 +27,8 @@ import com.example.gymtrackermobile.ui.screens.SettingsScreen
 import com.example.gymtrackermobile.ui.screens.WorkoutEditorScreen
 import com.example.gymtrackermobile.ui.screens.WorkoutsScreen
 import com.example.gymtrackermobile.viewmodel.AuthViewModel
+import com.example.gymtrackermobile.viewmodel.DeleteAccountViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Recado do editor para o catálogo, pelo savedStateHandle do ecrã anterior. */
@@ -47,6 +51,19 @@ fun AppNavHost(
     // Scope do NavHost: continua vivo quando se muda de ecrã (o logout precisa disso)
     val scope = rememberCoroutineScope()
     val googleAuthClient = remember(context) { GoogleAuthClient(context) }
+
+    // Se o ecrã for destruído com o seletor aberto, conta como cancelado
+    fun askGoogleToken(onResult: (Result<String?>) -> Unit) {
+        scope.launch {
+            val result = try {
+                googleAuthClient.requestIdToken(context)
+            } catch (e: CancellationException) {
+                onResult(Result.success(null))
+                throw e
+            }
+            onResult(result)
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -117,10 +134,36 @@ fun AppNavHost(
             )
         }
         composable(Routes.PROFILE) {
+            val deleteViewModel: DeleteAccountViewModel = viewModel()
+            val deleteState by deleteViewModel.uiState.collectAsStateWithLifecycle()
+
             ProfileScreen(
                 userName = authState.userName,
-                userEmail = authState.userEmail
+                userEmail = authState.userEmail,
+                onDeleteAccount = deleteViewModel::open
             )
+            if (deleteState.isOpen) {
+                DeleteAccountDialog(
+                    state = deleteState,
+                    onConfirmPassword = deleteViewModel::confirmWithPassword,
+                    onConfirmGoogle = {
+                        if (deleteViewModel.startGoogleConfirmation()) {
+                            askGoogleToken(deleteViewModel::onGoogleToken)
+                        }
+                    },
+                    onDismiss = deleteViewModel::dismiss
+                )
+            }
+            LaunchedEffect(deleteState.isDeleted) {
+                if (deleteState.isDeleted) {
+                    authViewModel.logout()
+                    scope.launch { googleAuthClient.clearCredentialState() }
+                    // Limpa a pilha toda: voltar atrás sai da app
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.HOME) { inclusive = true }
+                    }
+                }
+            }
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(

@@ -1,19 +1,28 @@
 package com.example.gymtrackermobile.data.remote
 
+import com.example.gymtrackermobile.data.repository.CloudUserData
+import com.example.gymtrackermobile.data.repository.SyncGate
 import com.example.gymtrackermobile.model.WorkoutEntity
 import com.example.gymtrackermobile.model.WorkoutSetEntity
 import com.example.gymtrackermobile.model.WorkoutWithSets
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestoreSettings
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+
+/** Limites do Firestore: 500 escritas por transação. O tempo é por pedido. */
+private const val MAX_DELETES = 500
+private const val DELETE_TIMEOUT_MS = 20_000L
 
 class FirestoreRemoteDataSource(
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
-) {
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val syncGate: SyncGate = SyncGate.shared
+) : CloudUserData {
 
     init {
         runCatching {
@@ -57,21 +66,18 @@ class FirestoreRemoteDataSource(
             "sets" to setsData
         )
 
-        docRef.set(data, SetOptions.merge()).await()
+        syncGate.enqueue(userId) { docRef.set(data, SetOptions.merge()) }.await()
     }
 
     suspend fun markWorkoutDeleted(userId: String, workoutId: String, deletedAt: Long): Result<Unit> = runCatching {
         if (userId.isBlank()) return Result.success(Unit)
-        firestore.collection("users")
+        val docRef = firestore.collection("users")
             .document(userId)
             .collection("workouts")
             .document(workoutId)
-            .update(
-                mapOf(
-                    "deletedAt" to deletedAt,
-                    "updatedAt" to deletedAt
-                )
-            ).await()
+        val data = mapOf<String, Any>("deletedAt" to deletedAt, "updatedAt" to deletedAt)
+
+        syncGate.enqueue(userId) { docRef.update(data) }.await()
     }
 
     suspend fun syncFavorite(userId: String, exerciseId: String, isFavorite: Boolean): Result<Unit> = runCatching {
@@ -81,14 +87,19 @@ class FirestoreRemoteDataSource(
             .collection("favorites")
             .document(exerciseId)
 
-        if (isFavorite) {
-            docRef.set(mapOf("exerciseId" to exerciseId, "updatedAt" to System.currentTimeMillis())).await()
-        } else {
-            docRef.delete().await()
-        }
+        syncGate.enqueue(userId) {
+            if (isFavorite) {
+                docRef.set(mapOf("exerciseId" to exerciseId, "updatedAt" to System.currentTimeMillis()))
+            } else {
+                docRef.delete()
+            }
+        }.await()
     }
 
-    fun observeRemoteWorkouts(userId: String): Flow<List<WorkoutWithSets>> = callbackFlow {
+    fun observeRemoteWorkouts(userId: String): Flow<List<WorkoutWithSets>> =
+        syncGate.whileActive(userId, listenToWorkouts(userId))
+
+    private fun listenToWorkouts(userId: String): Flow<List<WorkoutWithSets>> = callbackFlow {
         if (userId.isBlank()) {
             trySend(emptyList())
             close()
@@ -157,7 +168,10 @@ class FirestoreRemoteDataSource(
         awaitClose { listener.remove() }
     }
 
-    fun observeRemoteFavorites(userId: String): Flow<List<String>> = callbackFlow {
+    fun observeRemoteFavorites(userId: String): Flow<List<String>> =
+        syncGate.whileActive(userId, listenToFavorites(userId))
+
+    private fun listenToFavorites(userId: String): Flow<List<String>> = callbackFlow {
         if (userId.isBlank()) {
             trySend(emptyList())
             close()
@@ -178,5 +192,31 @@ class FirestoreRemoteDataSource(
             }
 
         awaitClose { listener.remove() }
+    }
+
+    /**
+     * Apaga todos os treinos (também os marcados como apagados) e os favoritos.
+     * Usa transações e não lotes: sem rede falham logo, em vez de ficarem à espera
+     * e apagarem tudo mais tarde, depois de já termos dito que falhou.
+     */
+    override suspend fun deleteAllUserData(userId: String) {
+        require(userId.isNotBlank())
+        // Espera que o servidor receba os envios feitos antes da pausa: se chegassem depois
+        // de apagar, voltavam a criar documentos. Sem rede, o tempo esgota-se e nada é apagado.
+        withTimeout(DELETE_TIMEOUT_MS) { firestore.waitForPendingWrites().await() }
+
+        val user = firestore.collection("users").document(userId)
+        listOf("workouts", "favorites").forEach { name ->
+            val documents = withTimeout(DELETE_TIMEOUT_MS) {
+                user.collection(name).get(Source.SERVER).await().documents
+            }
+            documents.chunked(MAX_DELETES).forEach { chunk ->
+                withTimeout(DELETE_TIMEOUT_MS) {
+                    firestore.runTransaction { transaction ->
+                        chunk.forEach { transaction.delete(it.reference) }
+                    }.await()
+                }
+            }
+        }
     }
 }

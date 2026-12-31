@@ -104,4 +104,14 @@
 
     <string name="favorite_add">Adicionar aos favoritos</string>
     <string name="favorite_remove">Remover dos favoritos</string>
+
+    <string name="delete_account_action">Apagar conta</string>
+    <string name="delete_account_title">Apagar conta?</string>
+    <string name="delete_account_message">A conta, os treinos e os favoritos são apagados deste telemóvel e da nuvem. Não dá para voltar atrás.</string>
+    <string name="delete_account_google_hint">Para confirmar, escolhe a tua conta Google a seguir.</string>
+    <string name="delete_account_error_password">Palavra-passe incorreta. Nada foi apagado.</string>
+    <string name="delete_account_error_google">Não foi possível confirmar. Escolhe a mesma conta Google. Nada foi apagado.</string>
+    <string name="delete_account_error_confirm">Não foi possível confirmar a conta. Nada foi apagado. Tenta novamente.</string>
+    <string name="delete_account_error_cloud">Não foi possível apagar tudo da nuvem. A conta e os treinos deste telemóvel continuam. Verifica a internet e tenta outra vez.</string>
+    <string name="delete_account_error_account">Os dados da nuvem foram apagados, mas a conta não. Tenta outra vez. Se cancelares, os treinos deste telemóvel voltam a ser enviados.</string>
 </resources>

@@ -24,4 +24,7 @@ interface UserFavoriteDao {
 
     @Query("DELETE FROM user_favorites WHERE userId = :userId AND exerciseId = :exerciseId")
     suspend fun removeFavorite(userId: String, exerciseId: String)
+
+    @Query("DELETE FROM user_favorites WHERE userId = :userId")
+    suspend fun deleteAllForUser(userId: String)
 }

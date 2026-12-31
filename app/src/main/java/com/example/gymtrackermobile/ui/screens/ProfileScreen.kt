@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +45,7 @@ private const val CHART_WORKOUTS = 10
 fun ProfileScreen(
     userName: String,
     userEmail: String,
+    onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel()
 ) {
@@ -98,6 +101,16 @@ fun ProfileScreen(
                     }
                 }
                 items(state.history, key = { it.id }) { workout -> HistoryCard(workout) }
+            }
+            item {
+                TextButton(
+                    onClick = onDeleteAccount,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text(stringResource(R.string.delete_account_action))
+                }
             }
             item { Spacer(modifier = Modifier.height(16.dp)) }
         }

@@ -48,6 +48,9 @@ abstract class WorkoutDao {
     @Query("DELETE FROM workouts WHERE userId = :userId")
     abstract suspend fun deleteAllForUser(userId: String)
 
+    /** Volta a pôr os treinos por enviar, se apagar a conta falhar a meio. */
+    @Query("UPDATE workouts SET needsSync = 1 WHERE userId = :userId AND deletedAt IS NULL")
+    abstract suspend fun markAllForResend(userId: String)
 
     @Query("UPDATE workouts SET startedAt = :startedAt, updatedAt = :startedAt, needsSync = 1 WHERE id = :workoutId AND userId = :userId AND startedAt IS NULL")
     abstract suspend fun startWorkout(workoutId: String, userId: String, startedAt: Long): Int
